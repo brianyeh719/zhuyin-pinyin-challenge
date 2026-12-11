@@ -64,9 +64,19 @@
           <span id="hud-skin-label">小男孩</span>
         </button>
 
-        <button class="hud-icon-btn" id="btn-sound" aria-label="切換音效與朗讀" title="切換音效與朗讀">
-          <span class="ui-icon" id="sound-icon-slot" data-icon="volumeOn"></span>
-        </button>
+        <!-- 音量控制：按鈕與音量滑桿由 src/ui/AudioControlsUI.js 接手 -->
+        <div class="audio-controls" id="audio-controls">
+          <div class="audio-ctl" data-channel="bgm">
+            <button class="hud-icon-btn" id="btn-bgm" aria-label="背景音樂音量" aria-haspopup="true" aria-expanded="false" title="背景音樂">
+              <span class="ui-icon" data-icon="music"></span>
+            </button>
+          </div>
+          <div class="audio-ctl" data-channel="sfx">
+            <button class="hud-icon-btn" id="btn-sfx" aria-label="遊戲音效音量" aria-haspopup="true" aria-expanded="false" title="遊戲音效與朗讀">
+              <span class="ui-icon" data-icon="volumeOn"></span>
+            </button>
+          </div>
+        </div>
       </div>
     </header>
 

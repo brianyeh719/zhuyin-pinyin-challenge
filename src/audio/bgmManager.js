@@ -15,6 +15,7 @@ const FADE_STEP_MS = 40;
 class BgmManager {
   constructor() {
     this.muted = false;
+    this.volume = BGM_CONFIG.volume; // 目前音量 0 ~ 1，預設值取自 bgmConfig.js
     this.zoneId = null;
     this.levelId = null;
     this.current = null; // { file, audio }
@@ -50,6 +51,20 @@ class BgmManager {
   leaveLevel() {
     this.levelId = null;
     this._apply();
+  }
+
+  /** 設定背景音樂音量（0 ~ 1），正在播放的那首會立刻跟著變 */
+  setVolume(volume) {
+    const v = Number(volume);
+    this.volume = Number.isFinite(v) ? Math.min(1, Math.max(0, v)) : BGM_CONFIG.volume;
+    if (this.current) {
+      const audio = this.current.audio;
+      if (audio._fadeTimer) {
+        clearInterval(audio._fadeTimer);
+        audio._fadeTimer = null;
+      }
+      audio.volume = this.volume;
+    }
   }
 
   setMuted(muted) {
@@ -105,7 +120,7 @@ class BgmManager {
         }
         this.current = { file, audio };
         if (old) this._fade(old.audio, 0, () => old.audio.pause());
-        this._fade(audio, BGM_CONFIG.volume);
+        this._fade(audio, this.volume);
       })
       .catch((err) => {
         // 瀏覽器尚未允許自動播放：等玩家第一次互動再開始

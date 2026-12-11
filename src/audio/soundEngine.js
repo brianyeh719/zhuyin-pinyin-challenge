@@ -14,6 +14,7 @@ class SoundEngine {
   constructor() {
     this.ctx = null;
     this.muted = false;
+    this.volume = 1; // 音效／朗讀音量 0 ~ 1（預設 1 = 與原本相同）
     this.zhVoice = null;
     this._audio = null;
     this._initVoice();
@@ -61,6 +62,13 @@ class SoundEngine {
     }
   }
 
+  /** 設定音效與朗讀音量（0 ~ 1），正在播放的音檔會立刻跟著變 */
+  setVolume(volume) {
+    const v = Number(volume);
+    this.volume = Number.isFinite(v) ? Math.min(1, Math.max(0, v)) : 1;
+    if (this._audio) this._audio.volume = this.volume;
+  }
+
   _stopAudio() {
     if (this._audio) {
       this._audio.pause();
@@ -86,6 +94,7 @@ class SoundEngine {
       const base = (import.meta.env && import.meta.env.BASE_URL) || '/';
       const audio = new Audio(`${base}audio/zhuyin/${item.id}.mp3`);
       this._audio = audio;
+      audio.volume = this.volume;
       audio.onerror = () => {
         if (this._audio === audio) this.speak(text);
       };
@@ -114,6 +123,7 @@ class SoundEngine {
       const base = (import.meta.env && import.meta.env.BASE_URL) || '/';
       const audio = new Audio(`${base}audio/syllable/${encodeURIComponent(audioKey)}.mp3`);
       this._audio = audio;
+      audio.volume = this.volume;
       audio.onerror = () => {
         if (this._audio === audio) fallback();
       };
@@ -138,6 +148,7 @@ class SoundEngine {
       if (this.zhVoice) utter.voice = this.zhVoice;
       utter.rate = rate;
       utter.pitch = 1.05;
+      utter.volume = this.volume;
       window.speechSynthesis.speak(utter);
     } catch {
       // 忽略瀏覽器語音播放限制
@@ -145,7 +156,7 @@ class SoundEngine {
   }
 
   playTone(freq, duration = 0.1, type = 'sine', volume = 0.14, delay = 0) {
-    if (this.muted) return;
+    if (this.muted || this.volume <= 0) return;
     const ctx = this._ensureCtx();
     if (!ctx) return;
 
@@ -156,7 +167,7 @@ class SoundEngine {
     osc.type = type;
     osc.frequency.setValueAtTime(freq, now);
     gain.gain.setValueAtTime(0.001, now);
-    gain.gain.exponentialRampToValueAtTime(volume, now + 0.015);
+    gain.gain.exponentialRampToValueAtTime(Math.max(0.001, volume * this.volume), now + 0.015);
     gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
 
     osc.connect(gain);

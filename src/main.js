@@ -7,12 +7,19 @@ import { ReunionUI } from './ui/ReunionUI.js';
 import { ICONS } from './ui/icons.js';
 import { soundEngine } from './audio/soundEngine.js';
 import { bgmManager } from './audio/bgmManager.js';
+import { AudioControlsUI } from './ui/AudioControlsUI.js';
 
 // 將靜態 HTML 中的 data-icon 槽位替換為統一 20px currentColor SVG
 document.querySelectorAll('[data-icon]').forEach((el) => {
   const name = el.getAttribute('data-icon');
   if (ICONS[name]) el.innerHTML = ICONS[name];
 });
+
+// 背景音樂／遊戲音效音量控制（含還原上次設定，需在第一首 BGM 開始前建立）
+new AudioControlsUI(
+  { bgm: bgmManager, sfx: soundEngine },
+  { onPreview: () => soundEngine.playClick() }
+);
 
 const container = document.getElementById('game-container');
 const btnZoneLearning = document.getElementById('btn-zone-learning');
@@ -21,8 +28,6 @@ const btnZoneReunion = document.getElementById('btn-zone-reunion');
 const btnPassport = document.getElementById('btn-passport');
 const btnGoldBook = document.getElementById('btn-gold-book');
 const btnSkin = document.getElementById('btn-skin');
-const btnSound = document.getElementById('btn-sound');
-const soundIconSlot = document.getElementById('sound-icon-slot');
 const interactFab = document.getElementById('interact-fab');
 const interactFabLabel = document.getElementById('interact-fab-label');
 
@@ -211,14 +216,6 @@ document.getElementById('btn-cam-reset').onclick = () => {
   engine.resetCamera();
 };
 
-// 靜音切換
-btnSound.onclick = () => {
-  const nextMuted = !soundEngine.muted;
-  soundEngine.setMuted(nextMuted);
-  bgmManager.setMuted(nextMuted);
-  soundIconSlot.innerHTML = nextMuted ? ICONS.volumeOff : ICONS.volumeOn;
-  btnSound.classList.toggle('is-muted', nextMuted);
-};
 
 // 浮動互動鈕
 interactFab.onclick = () => {
