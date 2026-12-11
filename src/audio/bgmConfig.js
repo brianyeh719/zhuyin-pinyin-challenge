@@ -9,7 +9,7 @@
  */
 export const BGM_CONFIG = {
   // 音量 0 ~ 1（BGM 建議低一點，才不會蓋掉注音發音）
-  volume: 0.25,
+  volume: 0.15,
 
   // 沒有進入關卡時（在地圖上走動）播放的區域 BGM
   zones: {

@@ -126,7 +126,7 @@ export class AudioControlsUI {
       const engine = this.engines[key];
       const nextMuted = !engine.muted;
       // 音量被拉到 0 時按「取消靜音」，給一個預設音量，不然看起來沒反應
-      if (!nextMuted && engine.volume <= 0) engine.setVolume(key === 'bgm' ? 0.25 : 0.6);
+      if (!nextMuted && engine.volume <= 0) engine.setVolume(key === 'bgm' ? 0.15 : 0.6);
       engine.setMuted(nextMuted);
       this._render(key);
       this._save();

@@ -114,17 +114,33 @@ class BgmManager {
       .play()
       .then(() => {
         if (token !== this._token) {
-          // 玩家已經又切換了，這首作廢
+          // 玩家已經又切換了，這個請求作廢。
+          // 但若最新的請求其實用的是同一個 audio 元素（例如啟動時連續兩次 playZone），
+          // 絕不能 pause，否則會把最新那次的 play() 打斷（AbortError）造成沒有聲音。
+          const latest = this._resolveFile();
+          if (!this.muted && latest && this._cache.get(latest) === audio) {
+            if (!this.current || this.current.audio !== audio) {
+              this.current = { file: latest, audio };
+              this._fade(audio, this.volume);
+            }
+            return;
+          }
           audio.pause();
           return;
         }
         this.current = { file, audio };
-        if (old) this._fade(old.audio, 0, () => old.audio.pause());
+        if (old && old.audio !== audio) this._fade(old.audio, 0, () => old.audio.pause());
         this._fade(audio, this.volume);
       })
       .catch((err) => {
-        // 瀏覽器尚未允許自動播放：等玩家第一次互動再開始
-        if (err && err.name === 'NotAllowedError' && token === this._token) this._waitForGesture();
+        // 瀏覽器尚未允許自動播放：等玩家第一次互動再開始。
+        // 不論 token 是否已過期都要登記（登記本身是冪等的），避免最新請求的失敗被舊請求吞掉。
+        if (err && err.name === 'NotAllowedError') {
+          this._waitForGesture();
+        } else if (err && err.name === 'AbortError' && token === this._token && !this.current) {
+          // 播放請求被其他呼叫打斷：重新嘗試一次
+          this._apply();
+        }
         // 其他錯誤（檔案不存在等）由 audio 的 error 事件處理，會標記為失敗
       });
   }
@@ -152,12 +168,46 @@ class BgmManager {
     this._waitingGesture = true;
     // 只有 click / pointerup / keydown / touchend 會被瀏覽器視為「使用者啟用」，
     // 滑鼠的 pointerdown 不算，所以不能用它來解鎖播放。用 capture 是避免被畫布或 UI 的 stopPropagation 擋掉。
+    // 監聽器會一直保留，直到 BGM 真的開始播放為止（第一次互動若仍被瀏覽器拒絕，下一次互動會再試）。
     const events = ['click', 'pointerup', 'keydown', 'touchend'];
-    const resume = () => {
+    const cleanup = () => {
       events.forEach((e) => window.removeEventListener(e, resume, true));
       this._waitingGesture = false;
-      // 若這次互動仍不被允許，_apply 的 catch 會再次進入等待
-      this._apply();
+    };
+    const resume = () => {
+      const file = this.muted ? null : this._resolveFile();
+      if (!file) {
+        // 目前不需要播放（靜音或沒設定音檔），不必再等
+        cleanup();
+        return;
+      }
+      const audio = this._getAudio(file);
+      // 在使用者互動的事件處理器內「同步」呼叫 play()，才會被瀏覽器承認為使用者啟用
+      audio.currentTime = 0;
+      audio.volume = 0;
+      const token = ++this._token;
+      audio
+        .play()
+        .then(() => {
+          cleanup();
+          if (token !== this._token) {
+            // 播放期間場景又切換了：重新依最新狀態套用
+            audio.pause();
+            this._apply();
+            return;
+          }
+          const old = this.current;
+          this.current = { file, audio };
+          if (old && old.audio !== audio) this._fade(old.audio, 0, () => old.audio.pause());
+          this._fade(audio, this.volume);
+        })
+        .catch((err) => {
+          // NotAllowedError：這次互動不算數，保留監聽等下一次；其他錯誤則停止等待
+          if (!err || err.name !== 'NotAllowedError') {
+            cleanup();
+            if (token === this._token) this._apply();
+          }
+        });
     };
     events.forEach((e) => window.addEventListener(e, resume, true));
   }
