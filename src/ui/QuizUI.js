@@ -93,6 +93,16 @@ export class QuizUI {
     if (streakEl) streakEl.textContent = this.state.streak;
   }
 
+  /**
+   * 花費積分（角色商店等用途）。積分足夠才扣款並存檔，回傳是否成功。
+   */
+  spendScore(amount) {
+    if (!Number.isFinite(amount) || amount < 0 || this.state.score < amount) return false;
+    this.state.score -= amount;
+    this._saveProgress();
+    return true;
+  }
+
   closeModal() {
     if (this._peekTimer) {
       clearTimeout(this._peekTimer);

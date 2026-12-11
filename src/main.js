@@ -1,5 +1,7 @@
 import { GameEngine3D } from './game/GameEngine3D.js';
-import { CHARACTER_SKINS } from './game/Player3D.js';
+import { getSkin } from './data/skinCatalog.js';
+import { SkinInventory } from './data/skinInventory.js';
+import { SkinShopUI } from './ui/SkinShopUI.js';
 import { QuizUI } from './ui/QuizUI.js';
 import { ICONS } from './ui/icons.js';
 import { soundEngine } from './audio/soundEngine.js';
@@ -22,7 +24,6 @@ const soundIconSlot = document.getElementById('sound-icon-slot');
 const interactFab = document.getElementById('interact-fab');
 const interactFabLabel = document.getElementById('interact-fab-label');
 
-let skinIndex = 0;
 let engine = null;
 
 const quizUI = new QuizUI({
@@ -118,16 +119,29 @@ btnPassport.onclick = () => {
   quizUI.openNightMarketPassport();
 };
 
-// 切換角色外觀
+// 角色商店：以積分購買並裝備皮膚
 const skinLabelEl = document.getElementById('hud-skin-label');
+const skinInventory = new SkinInventory();
+
+function applySkin(skin) {
+  if (!skin) return;
+  if (skinLabelEl) skinLabelEl.textContent = skin.name;
+  engine.setCharacterSkin(skin.id);
+}
+
+const skinShop = new SkinShopUI({
+  quizUI,
+  inventory: skinInventory,
+  onEquip: applySkin,
+});
+
+// 還原上次裝備的皮膚（預設角色不需重新載入）
+if (skinInventory.equipped !== 'boy') applySkin(getSkin(skinInventory.equipped));
+else if (skinLabelEl) skinLabelEl.textContent = getSkin('boy').name;
+
 btnSkin.onclick = () => {
   soundEngine.playClick();
-  skinIndex = (skinIndex + 1) % CHARACTER_SKINS.length;
-  const nextSkin = CHARACTER_SKINS[skinIndex];
-  if (skinLabelEl) {
-    skinLabelEl.textContent = nextSkin.label.replace(/^[^\s]+\s*/, '');
-  }
-  engine.setCharacterSkin(nextSkin.id);
+  skinShop.open();
 };
 
 // 視角控制列

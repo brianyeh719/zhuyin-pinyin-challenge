@@ -1757,3 +1757,152 @@ button {
     --nw: 76px;
   }
 }
+
+/* ================= 角色商店 ================= */
+.skin-shop .shop-balance {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12.5px;
+  color: var(--text-secondary);
+}
+
+.skin-shop .shop-balance .ui-icon {
+  width: 14px;
+  height: 14px;
+  color: var(--accent-text);
+}
+
+.shop-layout {
+  display: grid;
+  grid-template-columns: minmax(230px, 280px) 1fr;
+  gap: 16px;
+  align-items: start;
+}
+
+.shop-stage {
+  background: var(--surface-well);
+  border-radius: 14px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  box-shadow: var(--ring-border);
+}
+
+.shop-canvas {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 5;
+  border-radius: 10px;
+  background: linear-gradient(180deg, oklch(0.9 0.05 78), oklch(0.82 0.07 58));
+}
+
+.shop-info-name {
+  font-size: 16px;
+  font-weight: 800;
+  color: var(--text-primary);
+}
+
+.shop-info-blurb {
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--text-secondary);
+  min-height: 2.9em;
+}
+
+.shop-action {
+  height: 40px;
+  font-size: 14px;
+}
+
+.shop-action .ui-icon {
+  width: 16px;
+  height: 16px;
+}
+
+.shop-action.is-disabled,
+.shop-action:disabled {
+  background: var(--surface-hover);
+  color: var(--text-muted);
+  cursor: default;
+}
+
+.shop-msg {
+  min-height: 1.4em;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.shop-msg.is-ok { color: var(--status-success); font-weight: 600; }
+.shop-msg.is-error { color: var(--status-error); font-weight: 600; }
+
+.shop-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+  gap: 10px;
+  max-height: 58vh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 2px;
+}
+
+.skin-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 8px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--surface-raised);
+  box-shadow: var(--ring-border);
+  color: var(--text-primary);
+  font: inherit;
+  cursor: pointer;
+  transition-property: scale, box-shadow;
+  transition-duration: 150ms;
+  transition-timing-function: var(--ease-out);
+}
+
+.skin-card:active { scale: 0.97; }
+
+@media (hover: hover) {
+  .skin-card:hover { box-shadow: var(--ring-border-hover); }
+}
+
+.skin-card.is-selected { box-shadow: var(--ring-accent); }
+
+.skin-swatch {
+  width: 64px;
+  height: 64px;
+  border-radius: 10px;
+  display: grid;
+  place-items: center;
+  background: color-mix(in oklab, var(--skin-tint) 35%, white);
+}
+
+.skin-emoji { font-size: 34px; line-height: 1; }
+
+.skin-name { font-size: 13px; font-weight: 700; }
+
+.skin-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--accent-text);
+  font-variant-numeric: tabular-nums;
+}
+
+.skin-tag .ui-icon { width: 13px; height: 13px; }
+.skin-tag.is-short { color: var(--text-muted); }
+.skin-tag.is-owned { color: var(--text-secondary); }
+.skin-tag.is-equipped { color: var(--status-success); }
+
+@media (max-width: 680px) {
+  .shop-layout { grid-template-columns: 1fr; }
+  .shop-canvas { aspect-ratio: 16 / 10; }
+  .shop-grid { max-height: 36vh; }
+}

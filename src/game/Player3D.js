@@ -1,11 +1,10 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { SKIN_CATALOG, CHARACTER_SKINS, DEFAULT_SKIN_ID } from '../data/skinCatalog.js';
+import { createProceduralSkin, disposeObject3D } from './ProceduralSkins.js';
 
-export const CHARACTER_SKINS = [
-  { id: 'boy', label: '👦 小男孩', url: '/models/character-male-a.glb' },
-  { id: 'girl', label: '👧 小女孩', url: '/models/character-female-a.glb' },
-  { id: 'mascot', label: '🌟 萌萌星', url: '/models/character.glb' },
-];
+// 向下相容：其他模組仍可從 Player3D 匯入 CHARACTER_SKINS（資料已搬到 data/skinCatalog.js）
+export { CHARACTER_SKINS };
 
 /**
  * 3D 玩家角色控制器（採用 Kenney CC0 免費 Q版 3D 角色素材 + AnimationMixer 骨架動畫）
@@ -27,8 +26,10 @@ export class Player3D {
     this.mixer = null;
     this.actions = {};
     this.activeActionName = null;
-    this.currentSkinId = 'boy';
+    this.currentSkinId = DEFAULT_SKIN_ID;
     this.emoteTimer = 0;
+    this.proc = null; // 程式建構角色的動畫控制器 { root, animate }
+    this._loadToken = 0;
 
     // 地面陰影圓盤
     const shadowGeo = new THREE.CircleGeometry(0.62, 24);
@@ -45,26 +46,51 @@ export class Player3D {
 
     // 初始面朝北方 (-Z)
     this.group.rotation.y = Math.PI;
-    this.loadSkin('boy');
+    this.loadSkin(DEFAULT_SKIN_ID);
+  }
+
+  _clearModel() {
+    while (this.modelRoot.children.length > 0) {
+      const child = this.modelRoot.children[0];
+      this.modelRoot.remove(child);
+      if (this.proc) disposeObject3D(child);
+    }
+    if (this.mixer) {
+      this.mixer.stopAllAction();
+      this.mixer = null;
+    }
+    this.proc = null;
+    this.actions = {};
+    this.activeActionName = null;
   }
 
   loadSkin(skinId) {
-    const skin = CHARACTER_SKINS.find((s) => s.id === skinId) || CHARACTER_SKINS[0];
+    const skin = SKIN_CATALOG.find((s) => s.id === skinId) || SKIN_CATALOG[0];
     this.currentSkinId = skin.id;
+    const token = ++this._loadToken; // 快速連續切換時，只採用最後一次請求
+
+    // 程式建構的原創角色：同步建立，走路動畫由 proc.animate 驅動
+    if (skin.kind === 'procedural') {
+      const rig = createProceduralSkin(skin.builder);
+      if (rig) {
+        this._clearModel();
+        this.modelRoot.add(rig.root);
+        this.proc = rig;
+        return;
+      }
+      // builder 不存在 → 退回預設皮膚
+      if (skin.id !== DEFAULT_SKIN_ID) {
+        this.loadSkin(DEFAULT_SKIN_ID);
+        return;
+      }
+    }
 
     this.loader.load(
       skin.url,
       (gltf) => {
+        if (token !== this._loadToken) return; // 已被較新的切換取代
         // 清除舊模型
-        while (this.modelRoot.children.length > 0) {
-          this.modelRoot.remove(this.modelRoot.children[0]);
-        }
-        if (this.mixer) {
-          this.mixer.stopAllAction();
-          this.mixer = null;
-        }
-        this.actions = {};
-        this.activeActionName = null;
+        this._clearModel();
 
         const model = gltf.scene;
         model.traverse((child) => {
@@ -81,7 +107,7 @@ export class Player3D {
         const box = new THREE.Box3().setFromObject(model);
         const size = new THREE.Vector3();
         box.getSize(size);
-        const targetHeight = skin.id === 'mascot' ? 1.55 : 1.85;
+        const targetHeight = skin.targetHeight || 1.85;
         const scale = size.y > 0.01 ? targetHeight / size.y : 2.0;
         model.scale.setScalar(scale);
 
@@ -131,6 +157,10 @@ export class Player3D {
   }
 
   triggerCelebrate() {
+    if (this.proc) {
+      this.emoteTimer = 1.2;
+      return;
+    }
     if (this.actions['emote-yes'] || this.actions.jump) {
       this.emoteTimer = 1.2;
       this._playAction(this.actions['emote-yes'] ? 'emote-yes' : 'jump', 0.12);
@@ -215,6 +245,10 @@ export class Player3D {
       if (this.emoteTimer <= 0) {
         this._playAction('idle', 0.2);
       }
+    }
+
+    if (this.proc) {
+      this.proc.animate(dt, this.isMoving, this.emoteTimer > 0);
     }
   }
 
