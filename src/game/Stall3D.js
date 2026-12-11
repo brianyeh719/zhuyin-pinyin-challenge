@@ -279,7 +279,10 @@ export class Stall3D {
 
     const isArcade = this.animType === 'claw_grab' || this.animType === 'pinball_launch';
     const isLearning =
-      this.animType === 'gold_pan' || this.animType === 'zhuyin_board' || this.animType === 'combo_lab';
+      this.animType === 'gold_pan' ||
+      this.animType === 'zhuyin_board' ||
+      this.animType === 'combo_lab' ||
+      this.animType === 'tone_desk';
 
     sign.position.set(0, isArcade ? 3.5 : isLearning ? 2.95 : 3.55, isArcade ? 0.5 : 1.05);
     sign.rotation.x = -0.22;
@@ -300,6 +303,8 @@ export class Stall3D {
       await this._loadZhuyinBoardStation();
     } else if (this.animType === 'combo_lab') {
       await this._loadComboLabStation();
+    } else if (this.animType === 'tone_desk') {
+      await this._loadToneDeskStation();
     } else {
       await this._loadFoodStall();
     }
@@ -484,6 +489,23 @@ export class Stall3D {
     this.bodyGroup.add(table);
 
     const { object: vendor } = await assetLoader.createInstance('/models/character-female-b.glb', {
+      targetHeight: 1.8,
+    });
+    vendor.position.set(0, 0, -0.5);
+    this.bodyGroup.add(vendor);
+
+    await this._attachHangingLantern(-1.4, 2.4, 0.9);
+    await this._attachHangingLantern(1.4, 2.4, 0.9);
+  }
+
+  async _loadToneDeskStation() {
+    const { object: table } = await assetLoader.createInstance('/assets3d/town/stall-red.glb', {
+      targetHeight: 3.4,
+    });
+    table.rotation.y = Math.PI / 2;
+    this.bodyGroup.add(table);
+
+    const { object: vendor } = await assetLoader.createInstance('/models/character-male-c.glb', {
       targetHeight: 1.8,
     });
     vendor.position.set(0, 0, -0.5);

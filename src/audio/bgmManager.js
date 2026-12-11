@@ -5,7 +5,7 @@
  *   進入關卡 → 播放該關卡 BGM（淡出舊的、淡入新的）
  *   離開關卡 → 回到所在區域（學習區／夜市）的 BGM
  *   關卡沒有設定音檔，或檔案載入失敗 → 自動沿用區域 BGM
- *   瀏覽器擋住自動播放時 → 等玩家第一次點擊／按鍵後自動開始
+ *   瀏覽器擋住自動播放時 → 等玩家第一次點擊（click）／按鍵／觸控後自動開始
  */
 import { BGM_CONFIG } from './bgmConfig.js';
 
@@ -135,16 +135,16 @@ class BgmManager {
   _waitForGesture() {
     if (this._waitingGesture || typeof window === 'undefined') return;
     this._waitingGesture = true;
+    // 只有 click / pointerup / keydown / touchend 會被瀏覽器視為「使用者啟用」，
+    // 滑鼠的 pointerdown 不算，所以不能用它來解鎖播放。用 capture 是避免被畫布或 UI 的 stopPropagation 擋掉。
+    const events = ['click', 'pointerup', 'keydown', 'touchend'];
     const resume = () => {
-      window.removeEventListener('pointerdown', resume);
-      window.removeEventListener('keydown', resume);
-      window.removeEventListener('touchstart', resume);
+      events.forEach((e) => window.removeEventListener(e, resume, true));
       this._waitingGesture = false;
+      // 若這次互動仍不被允許，_apply 的 catch 會再次進入等待
       this._apply();
     };
-    window.addEventListener('pointerdown', resume);
-    window.addEventListener('keydown', resume);
-    window.addEventListener('touchstart', resume);
+    events.forEach((e) => window.addEventListener(e, resume, true));
   }
 
   _fade(audio, target, done) {

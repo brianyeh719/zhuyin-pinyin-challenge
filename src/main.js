@@ -109,6 +109,8 @@ engine = new GameEngine3D(container, {
       quizUI.openCompendium('initials');
     } else if (stall.id === 'combo_lab') {
       quizUI.openComboLab();
+    } else if (stall.id === 'tone_desk') {
+      quizUI.openToneDesk();
     } else {
       quizUI.openStallChallenge(stall.config);
     }

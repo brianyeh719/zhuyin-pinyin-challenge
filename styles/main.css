@@ -2376,3 +2376,478 @@ button {
     height: 64px;
   }
 }
+
+
+/* ==========================================================================
+   夜市攤位練習面板 — 左右排版（和過年圍爐的親戚面板同一套做法）
+   左：題目＋雙拼槽＋回饋；右：聲母／介母／韻母積木＋按鈕。
+   寬螢幕整個視窗不需要上下捲動；窄螢幕才上下堆疊。
+   ========================================================================== */
+.modal-backdrop:has(.stall-card) {
+  padding: 12px;
+}
+
+.stall-card {
+  width: min(1060px, 96vw);
+  max-height: calc(100dvh - 24px);
+  padding: 14px 20px;
+  gap: 10px;
+}
+
+.stall-card .quiz-header {
+  align-items: center;
+}
+
+.stall-card .header-title-group {
+  gap: 2px;
+}
+
+.stall-card .quiz-header h2 {
+  font-size: 20px;
+}
+
+.stall-card .sub-focus {
+  font-size: 12.5px;
+}
+
+.stall-panel.active {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+  grid-template-rows: auto auto 1fr;
+  gap: 10px 14px;
+  align-items: start;
+}
+
+.stall-panel > .prompt-surface {
+  grid-column: 1;
+  grid-row: 1;
+  padding: 12px 14px;
+  gap: 10px;
+}
+
+.stall-panel > .assembly-section {
+  grid-column: 1;
+  grid-row: 2;
+  gap: 8px;
+}
+
+.stall-panel > .feedback-banner {
+  grid-column: 1;
+  grid-row: 3;
+  padding: 8px 12px;
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.stall-panel > .feedback-banner strong {
+  margin-bottom: 2px;
+}
+
+.stall-panel > .feedback-banner p {
+  margin: 0;
+}
+
+.stall-panel > .choices-grid-three {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  gap: 8px;
+}
+
+.stall-panel > .quiz-footer {
+  grid-column: 2;
+  grid-row: 3;
+  padding-top: 0;
+}
+
+.stall-card .word-chars {
+  font-size: 30px;
+}
+
+.stall-card .pinyin-row {
+  margin-top: 4px;
+}
+
+.stall-card .prompt-tools {
+  flex-direction: row;
+  flex-wrap: wrap;
+}
+
+.stall-card .section-caption {
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+
+.stall-card .assembly-slots.is-four {
+  gap: 4px;
+}
+
+.stall-card .assembly-slots.is-four .slot-box {
+  width: 64px;
+  height: 58px;
+}
+
+.stall-card .slot-val {
+  font-size: 22px;
+}
+
+.stall-card .choice-column {
+  padding: 8px;
+}
+
+.stall-card .col-title {
+  margin-bottom: 6px;
+}
+
+.stall-card .tile-grid {
+  gap: 6px;
+}
+
+.stall-card .zhuyin-tile {
+  height: 42px;
+  font-size: 20px;
+}
+
+.stall-card .zhuyin-tile.is-pinyin {
+  font-size: 18px;
+}
+
+.stall-card .zhuyin-tile.is-none {
+  height: 34px;
+  font-size: 14px;
+}
+
+.stall-card .quiz-footer .primary-btn,
+.stall-card .quiz-footer .secondary-btn {
+  height: 38px;
+}
+
+/* 全詞讀音卡：字卡在左、教學考察點在右 */
+.stall-breakdown {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  gap: 12px;
+  align-items: start;
+}
+
+.stall-breakdown .char-cards-row {
+  justify-content: flex-start;
+}
+
+@media (max-width: 860px) {
+  .stall-card {
+    padding: 12px 14px;
+    gap: 8px;
+  }
+
+  .stall-panel.active {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: none;
+    gap: 8px;
+  }
+
+  .stall-panel > .prompt-surface,
+  .stall-panel > .assembly-section,
+  .stall-panel > .feedback-banner,
+  .stall-panel > .choices-grid-three,
+  .stall-panel > .quiz-footer {
+    grid-column: 1;
+    grid-row: auto;
+  }
+
+  .stall-card .word-chars {
+    font-size: 24px;
+  }
+
+  .stall-card .section-caption {
+    text-align: center;
+  }
+
+  .stall-card .zhuyin-tile {
+    height: 38px;
+    font-size: 18px;
+  }
+
+  .stall-breakdown {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* ==========================================================================
+   聲調圖解桌（九份學堂）— 五張聲調圖卡＋注音／拼音寫法規則
+   ========================================================================== */
+.modal-backdrop:has(.tone-desk-card) {
+  padding: 12px;
+}
+
+.tone-desk-card {
+  width: min(1060px, 96vw);
+  max-height: calc(100dvh - 24px);
+  padding: 14px 20px;
+  gap: 12px;
+}
+
+.tone-desk-card .quiz-header {
+  align-items: center;
+}
+
+.tone-desk-card .header-title-group {
+  gap: 2px;
+}
+
+.tone-desk-card .quiz-header h2 {
+  font-size: 20px;
+}
+
+.tone-cards {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.tone-card {
+  --tc: oklch(0.55 0.16 46);
+  --tc-soft: oklch(0.94 0.05 60);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px;
+  border-radius: 16px;
+  border: 1px solid transparent;
+  background: var(--surface-raised);
+  color: var(--text-primary);
+  box-shadow: var(--tile-shadow);
+  cursor: pointer;
+  text-align: center;
+  font: inherit;
+  transition-property: scale, box-shadow, background-color;
+  transition-duration: 150ms;
+  transition-timing-function: var(--ease-out);
+}
+
+.tone-card:active {
+  scale: 0.97;
+}
+
+@media (hover: hover) {
+  .tone-card:hover {
+    box-shadow: var(--tile-shadow-hover);
+  }
+}
+
+.tone-card.is-playing {
+  background: var(--tc-soft);
+  box-shadow: 0 0 0 2px var(--tc);
+}
+
+.tone-c1 { --tc: oklch(0.55 0.15 250); --tc-soft: oklch(0.94 0.04 250); }
+.tone-c2 { --tc: oklch(0.52 0.14 155); --tc-soft: oklch(0.94 0.05 155); }
+.tone-c3 { --tc: oklch(0.58 0.16 70);  --tc-soft: oklch(0.95 0.06 80); }
+.tone-c4 { --tc: oklch(0.55 0.19 25);  --tc-soft: oklch(0.94 0.05 25); }
+.tone-c5 { --tc: oklch(0.52 0.15 320); --tc-soft: oklch(0.94 0.04 320); }
+
+.tone-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.tone-badge {
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: var(--tc);
+  color: var(--accent-fg);
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.tone-hint {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--tc);
+}
+
+.tone-graph {
+  width: 100%;
+  height: auto;
+  border-radius: 10px;
+  background: var(--tc-soft);
+}
+
+.tone-graph .tg-grid {
+  stroke: var(--tc);
+  stroke-opacity: 0.18;
+  stroke-width: 0.8;
+  stroke-dasharray: 2 2;
+}
+
+.tone-graph .tg-line {
+  stroke: var(--tc);
+  stroke-width: 4.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.tone-graph .tg-dot {
+  fill: var(--surface-raised);
+  stroke: var(--tc);
+  stroke-width: 2.5;
+}
+
+.tone-graph .tg-note {
+  fill: var(--tc);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.tone-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 8px;
+  border-radius: 10px;
+  background: var(--surface-well);
+}
+
+.tone-row-label {
+  flex: none;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+
+.tone-cell {
+  flex: 1;
+  display: inline-flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 2px;
+  min-height: 34px;
+  align-items: center;
+}
+
+.tone-zy-main,
+.tone-py-main {
+  font-size: 26px;
+  font-weight: 800;
+  line-height: 1.1;
+  color: var(--text-primary);
+}
+
+.tone-py-main {
+  font-size: 24px;
+}
+
+.tone-zy-mark {
+  font-size: 24px;
+  font-weight: 800;
+  line-height: 1;
+  color: var(--tc);
+  align-self: flex-start;
+}
+
+.tone-zy-mark.is-front {
+  order: -1;
+}
+
+.tone-ghost {
+  margin-left: 4px;
+  padding: 1px 6px;
+  border-radius: 6px;
+  border: 1.5px dashed var(--tc);
+  color: var(--tc);
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.tone-example {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  font-size: 12.5px;
+  color: var(--text-secondary);
+}
+
+.tone-example strong {
+  font-size: 16px;
+  color: var(--text-primary);
+}
+
+.tone-example .ui-icon {
+  width: 14px;
+  height: 14px;
+  color: var(--tc);
+}
+
+.tone-rules {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.tone-rule {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 14px;
+  border-radius: 14px;
+  background: var(--surface-well);
+  box-shadow: var(--ring-border);
+}
+
+.tone-rule p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--text-secondary);
+}
+
+.tone-rule p strong {
+  color: var(--text-primary);
+}
+
+.tone-rule-tag {
+  flex: none;
+  padding: 2px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 800;
+  background: var(--accent-soft);
+  color: var(--accent-text);
+}
+
+.tone-rule.is-pinyin .tone-rule-tag {
+  background: var(--surface-raised);
+  color: var(--text-primary);
+  box-shadow: var(--ring-border);
+}
+
+.tone-footer {
+  padding-top: 0;
+  justify-content: center;
+}
+
+@media (max-width: 860px) {
+  .tone-desk-card {
+    padding: 12px 14px;
+    gap: 8px;
+  }
+
+  .tone-cards {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .tone-rules {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 520px) {
+  .tone-cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

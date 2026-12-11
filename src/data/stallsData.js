@@ -601,7 +601,7 @@ export const LEARNING_STATIONS = [
     actionName: '切換符號發音導覽',
     actionVerb: '黑板亮起注音×拼音對照表！',
     // 河的前（南）岸，靠近出生點（與溪岸留出 ≥1.7 的通道，讓玩家能沿岸走到橋）
-    worldX: -2.9,
+    worldX: -4.6,
     worldZ: 7.6,
     iconEmoji: '📖',
   },
@@ -627,9 +627,22 @@ export const LEARNING_STATIONS = [
     actionName: '拼合注音魔法積木',
     actionVerb: '聲母與韻母積木咔嚓拼合發音！',
     // 河的前（南）岸，靠近出生點（與溪岸留出 ≥1.7 的通道，讓玩家能沿岸走到橋）
-    worldX: 2.9,
+    worldX: 4.6,
     worldZ: 7.6,
     iconEmoji: '🧩',
+  },
+  {
+    id: 'tone_desk',
+    name: '聲調圖解桌',
+    nameEn: 'Tone Mark Desk',
+    subtitle: '注音×拼音 一二三四聲＋輕聲',
+    animType: 'tone_desk',
+    actionName: '翻開聲調圖卡',
+    actionVerb: '聲調圖卡翻開，高高低低的音調畫出來了！',
+    // 河的前（南）岸，夾在注音對照大黑板與雙拼積木實驗桌中間
+    worldX: 0,
+    worldZ: 7.6,
+    iconEmoji: '🎵',
   },
 ];
 

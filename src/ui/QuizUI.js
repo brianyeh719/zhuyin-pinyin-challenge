@@ -22,6 +22,7 @@ const findSymbolById = (id) => ALL_ZHUYIN_SYMBOLS.find((s) => s.id === id) || nu
 export class QuizUI {
   constructor(callbacks) {
     this.callbacks = callbacks || {};
+    this._toneDeskTimers = [];
     this.modalRoot = document.getElementById('modal-root');
 
     this.state = this._loadProgress();
@@ -130,6 +131,8 @@ export class QuizUI {
       clearTimeout(this._peekTimer);
       this._peekTimer = null;
     }
+    this._toneDeskTimers.forEach(clearTimeout);
+    this._toneDeskTimers = [];
     this.modalRoot.innerHTML = '';
     this.modalRoot.classList.add('hidden');
     bgmManager.leaveLevel(); // 離開關卡：回到區域 BGM
@@ -208,7 +211,7 @@ export class QuizUI {
         .join('');
 
     const html = `
-      <div class="quiz-card" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+      <div class="quiz-card stall-card" role="dialog" aria-modal="true" aria-labelledby="modal-title">
         <div class="quiz-header">
           <div class="header-title-group">
             <div class="header-eyebrow">
@@ -234,7 +237,7 @@ export class QuizUI {
           </button>
         </div>
 
-        <div id="tab-challenge" class="tab-panel active">
+        <div id="tab-challenge" class="tab-panel stall-panel active">
           <div class="prompt-surface">
             <div class="word-display">
               <div class="word-chars">${highlightedTitle}</div>
@@ -317,7 +320,7 @@ export class QuizUI {
         </div>
 
         <div id="tab-breakdown" class="tab-panel">
-          <div class="breakdown-panel">
+          <div class="breakdown-panel stall-breakdown">
             ${this._renderWordBreakdown(stallConfig)}
             <div class="tip-callout">
               <strong>教學考察點</strong>
@@ -833,6 +836,149 @@ export class QuizUI {
         soundEngine.speakSymbol(findSymbolById(card.dataset.id), card.dataset.speak);
       };
     });
+  }
+
+  /* ============================================================
+     4-2. 學習區：聲調圖解桌（注音×拼音 一二三四聲＋輕聲，純圖示）
+     ============================================================ */
+  openToneDesk() {
+    bgmManager.playLevel('tone_desk');
+
+    // 音高圖：五度音階（1 最低、5 最高），線條是這個聲調的音高走向
+    // 座標：x 10→90、y = 66 − 12 × (音高 − 1)（音高 5 在最上方）
+    const TONES = [
+      {
+        id: 1, name: '一聲', hint: '高高平平', char: '媽', zy: 'ㄇㄚ', zyMark: '', py: 'mā', pyBase: 'ma',
+        path: 'M14 18 L86 18', dot: [14, 18], tip: '高而平',
+      },
+      {
+        id: 2, name: '二聲', hint: '往上爬', char: '麻', zy: 'ㄇㄚ', zyMark: 'ˊ', py: 'má', pyBase: 'ma',
+        path: 'M14 42 L86 18', dot: [14, 42], tip: '由中升到高',
+      },
+      {
+        id: 3, name: '三聲', hint: '先低再上', char: '馬', zy: 'ㄇㄚ', zyMark: 'ˇ', py: 'mǎ', pyBase: 'ma',
+        path: 'M14 54 Q38 78 54 66 T86 30', dot: [14, 54], tip: '先降後微揚',
+      },
+      {
+        id: 4, name: '四聲', hint: '往下掉', char: '罵', zy: 'ㄇㄚ', zyMark: 'ˋ', py: 'mà', pyBase: 'ma',
+        path: 'M14 18 L86 66', dot: [14, 18], tip: '由高急降',
+      },
+      {
+        id: 5, name: '輕聲', hint: '又輕又短', char: '嗎', zy: 'ㄇㄚ', zyMark: '˙', py: 'ma', pyBase: 'ma',
+        path: 'M14 52 L34 56', dot: [14, 52], tip: '輕短，接在詞後面',
+      },
+    ];
+
+    const levelLines = [1, 2, 3, 4, 5]
+      .map((lv) => {
+        const y = 66 - (lv - 1) * 12;
+        return `<line x1="8" y1="${y}" x2="92" y2="${y}" class="tg-grid"/>`;
+      })
+      .join('');
+
+    const graphSvg = (t) => `
+      <svg class="tone-graph tone-c${t.id}" viewBox="0 0 100 84" role="img" aria-label="${t.name}的音高走向：${t.tip}">
+        ${levelLines}
+        <path d="${t.path}" class="tg-line" fill="none"/>
+        <circle cx="${t.dot[0]}" cy="${t.dot[1]}" r="4" class="tg-dot"/>
+        ${t.id === 5 ? '<text x="50" y="40" class="tg-note" text-anchor="middle">短短的</text>' : ''}
+      </svg>`;
+
+    // 注音寫法：一聲不寫符號；輕聲的點寫在最前面；其他寫在右邊
+    const zhuyinCell = (t) => {
+      if (t.id === 1) {
+        return `<span class="tone-zy-main">${t.zy}</span><span class="tone-ghost">不寫</span>`;
+      }
+      if (t.id === 5) {
+        return `<span class="tone-zy-mark is-front">˙</span><span class="tone-zy-main">${t.zy}</span>`;
+      }
+      return `<span class="tone-zy-main">${t.zy}</span><span class="tone-zy-mark">${t.zyMark}</span>`;
+    };
+    // 拼音寫法：一到四聲標在母音上；輕聲不標
+    const pinyinCell = (t) =>
+      t.id === 5
+        ? `<span class="tone-py-main">${t.pyBase}</span><span class="tone-ghost">不標</span>`
+        : `<span class="tone-py-main">${t.py}</span>`;
+
+    const cardsHtml = TONES.map(
+      (t) => `
+        <button class="tone-card tone-c${t.id}" data-tone="${t.id}" data-char="${t.char}" aria-label="聽${t.name}「${t.char}」">
+          <div class="tone-card-head">
+            <span class="tone-badge">${t.name}</span>
+            <span class="tone-hint">${t.hint}</span>
+          </div>
+          ${graphSvg(t)}
+          <div class="tone-row">
+            <span class="tone-row-label">注音</span>
+            <span class="tone-cell">${zhuyinCell(t)}</span>
+          </div>
+          <div class="tone-row">
+            <span class="tone-row-label">拼音</span>
+            <span class="tone-cell">${pinyinCell(t)}</span>
+          </div>
+          <div class="tone-example">
+            ${icon('volumeOn')}<span>例：<strong>${t.char}</strong></span>
+          </div>
+        </button>`
+    ).join('');
+
+    const html = `
+      <div class="quiz-card wide-card tone-desk-card" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+        <div class="quiz-header">
+          <div class="header-title-group">
+            <div class="header-eyebrow"><span>九份學堂</span></div>
+            <h2 id="modal-title">聲調圖解桌</h2>
+            <p class="sub-focus">同一個「ㄇㄚ / ma」，音調不同意思就不同。點一張圖卡，聽聽看！</p>
+          </div>
+          <button class="icon-close-btn" id="btn-close-modal" aria-label="關閉">${icon('close')}</button>
+        </div>
+
+        <div class="tone-cards">${cardsHtml}</div>
+
+        <div class="tone-rules">
+          <div class="tone-rule is-zhuyin">
+            <span class="tone-rule-tag">注音</span>
+            <p><strong>一聲不用寫</strong>。二、三、四聲的符號寫在字的<strong>右邊</strong>（ˊ ˇ ˋ），輕聲的點寫在字的<strong>最前面</strong>（˙ㄇㄚ）。</p>
+          </div>
+          <div class="tone-rule is-pinyin">
+            <span class="tone-rule-tag">拼音</span>
+            <p>一、二、三、四聲都要標在<strong>母音上</strong>（ā á ǎ à），<strong>輕聲不用標</strong>，直接寫 ma。</p>
+          </div>
+        </div>
+
+        <div class="quiz-footer tone-footer">
+          <button class="secondary-pill" id="btn-tone-all">${icon('volumeOn')}<span>依序聽五個聲調</span></button>
+        </div>
+      </div>
+    `;
+
+    this._openModalHtml(html);
+
+    const cards = Array.from(document.querySelectorAll('.tone-card'));
+    const flash = (card) => {
+      cards.forEach((c) => c.classList.remove('is-playing'));
+      if (card) card.classList.add('is-playing');
+    };
+    cards.forEach((card) => {
+      card.onclick = () => {
+        this._toneDeskTimers.forEach(clearTimeout);
+        this._toneDeskTimers = [];
+        soundEngine.playClick();
+        flash(card);
+        soundEngine.speak(card.dataset.char, 0.8);
+      };
+    });
+    document.getElementById('btn-tone-all').onclick = () => {
+      this._toneDeskTimers.forEach(clearTimeout);
+      this._toneDeskTimers = cards.map((card, i) =>
+        setTimeout(() => {
+          if (!document.body.contains(card)) return;
+          flash(card);
+          soundEngine.speak(card.dataset.char, 0.8);
+        }, i * 1100)
+      );
+    };
+    document.getElementById('btn-close-modal').onclick = () => this.closeModal();
   }
 
   /* ============================================================

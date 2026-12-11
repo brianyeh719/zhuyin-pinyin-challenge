@@ -24,6 +24,7 @@ export const BGM_CONFIG = {
     zhuyin_board: 'level-zhuyin-board.mp3', // 注音對照大黑板
     gold_pan: 'level-gold-pan.mp3', // 九份溪邊淘金台
     combo_lab: 'level-combo-lab.mp3', // 雙拼積木實驗桌
+    tone_desk: 'level-tone-desk.mp3', // 聲調圖解桌
 
     // —— 夜市 17 攤 ——
     boba: 'level-boba.mp3', // 珍珠奶茶
