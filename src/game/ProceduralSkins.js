@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { getSurfaceBump } from './surfaceTextures.js';
 
 /**
  * 程式建構的原創 Q版角色（不需外部模型檔）。
@@ -9,8 +10,18 @@ import * as THREE from 'three';
 
 /* ---------- 小工具 ---------- */
 
+// 共用的細緻布料／毛絨凹凸（只影響光影，不改變顏色），所有程式角色共用同一張
+let feltBump = null;
+const getFeltBump = () => {
+  if (!feltBump) {
+    feltBump = getSurfaceBump('felt');
+    feltBump.repeat.set(5, 5);
+  }
+  return feltBump;
+};
+
 const std = (color, opts = {}) =>
-  new THREE.MeshStandardMaterial({ color, roughness: 0.6, metalness: 0, ...opts });
+  new THREE.MeshStandardMaterial({ color, roughness: 0.6, metalness: 0, bumpMap: getFeltBump(), bumpScale: 0.35, ...opts });
 
 function mesh(geo, material, x = 0, y = 0, z = 0) {
   const m = new THREE.Mesh(geo, material);

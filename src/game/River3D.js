@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { surfaceMaterial, texturedBox } from './surfaceTextures.js';
 
 /**
  * 九份山溪：蜿蜒、較寬的溪流（水面流動貼圖＋閃光＋淺灘岸邊＋石頭與蘆葦＋木橋）。
@@ -316,7 +317,7 @@ export class River3D {
     const stoneCount = 70;
     const stones = new THREE.InstancedMesh(
       new THREE.IcosahedronGeometry(0.5, 0),
-      new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.95, flatShading: true }),
+      surfaceMaterial('rock', { bump: 1.6, props: { roughness: 0.95, flatShading: true } }), // 顏色由 InstancedMesh 的實例色再乘上去，保留每顆石頭的深淺差異
       stoneCount
     );
     const m = new THREE.Matrix4();
@@ -343,7 +344,7 @@ export class River3D {
     const reedCount = 90;
     const reeds = new THREE.InstancedMesh(
       new THREE.ConeGeometry(0.035, 1, 5),
-      new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.9 }),
+      surfaceMaterial('reed', { bump: 0.6, props: { roughness: 0.9 } }),
       reedCount
     );
     for (let i = 0; i < reedCount; i++) {
@@ -371,9 +372,16 @@ export class River3D {
     const bridge = new THREE.Group();
     bridge.position.set(bx, 0, centerZ);
 
-    const plankMat = (hue) => new THREE.MeshStandardMaterial({ color: new THREE.Color().setHSL(0.07, 0.45, hue), roughness: 0.85 });
+    // 橋面木板：同一種木紋貼圖，用色彩乘數做出每片的深淺差異（共用材質快取，不會每片都新建貼圖）
+    const plankMat = (hue) =>
+      surfaceMaterial('woodPlank', {
+        params: { planks: 1 },
+        color: new THREE.Color().setHSL(0.08, 0.35, 0.62 + (hue - 0.3) * 2.2).getHex(),
+        bump: 0.8,
+        props: { roughness: 0.82 },
+      });
     const rand = mulberry32(Math.floor(bx * 100) + 11);
-    const plankGeo = new THREE.BoxGeometry(W, 0.07, 0.27);
+    const plankGeo = texturedBox(W, 0.07, 0.27, 1.2);
     const count = Math.floor(length / 0.31);
     for (let i = 0; i < count; i++) {
       const plank = new THREE.Mesh(plankGeo, plankMat(0.3 + rand() * 0.08));
@@ -383,29 +391,30 @@ export class River3D {
       bridge.add(plank);
     }
 
-    const woodDark = new THREE.MeshStandardMaterial({ color: 0x5e3b20, roughness: 0.9 });
-    const woodMid = new THREE.MeshStandardMaterial({ color: 0x7a4e2a, roughness: 0.85 });
-    const stone = new THREE.MeshStandardMaterial({ color: 0x9aa0a6, roughness: 0.95 });
+    const woodDark = surfaceMaterial('woodPlank', { params: { planks: 2 }, color: 0x8a6a52, bump: 0.9, props: { roughness: 0.9 } });
+    const woodMid = surfaceMaterial('woodPlank', { params: { planks: 2 }, color: 0xb08968, bump: 0.9, props: { roughness: 0.85 } });
+    const stone = surfaceMaterial('stoneBlock', { color: 0xb4bac0, bump: 1.0, props: { roughness: 0.95 } });
 
     // 橋身下方的縱梁
     [-W / 2 + 0.3, W / 2 - 0.3].forEach((x) => {
-      const beam = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.12, length), woodDark);
+      const beam = new THREE.Mesh(texturedBox(0.16, 0.12, length, 1.2), woodDark);
       beam.position.set(x, 0.05, 0);
       bridge.add(beam);
     });
 
     // 兩側欄杆：立柱＋上下兩道橫桿
+    const postGeo = texturedBox(0.14, 0.95, 0.14, 1.2);
     [-1, 1].forEach((side) => {
       const x = side * (W / 2 - 0.08);
-      const top = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.08, length - 0.3), woodMid);
+      const top = new THREE.Mesh(texturedBox(0.1, 0.08, length - 0.3, 1.2), woodMid);
       top.position.set(x, 0.88, 0);
-      const mid = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.06, length - 0.3), woodMid);
+      const mid = new THREE.Mesh(texturedBox(0.07, 0.06, length - 0.3, 1.2), woodMid);
       mid.position.set(x, 0.5, 0);
       top.castShadow = true;
       bridge.add(top, mid);
       const posts = Math.max(2, Math.round(length / 1.3));
       for (let i = 0; i <= posts; i++) {
-        const post = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.95, 0.14), woodDark);
+        const post = new THREE.Mesh(postGeo, woodDark);
         post.position.set(x, 0.47, -length / 2 + 0.15 + (i * (length - 0.3)) / posts);
         post.castShadow = true;
         bridge.add(post);
@@ -414,7 +423,7 @@ export class River3D {
 
     // 兩端石墩（橋與河岸的銜接）
     [-1, 1].forEach((side) => {
-      const base = new THREE.Mesh(new THREE.BoxGeometry(W + 0.5, 0.13, 0.6), stone);
+      const base = new THREE.Mesh(texturedBox(W + 0.5, 0.13, 0.6, 1.0), stone);
       base.position.set(0, 0.06, side * (length / 2 - 0.2));
       base.receiveShadow = true;
       bridge.add(base);

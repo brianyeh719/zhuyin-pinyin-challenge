@@ -5,6 +5,7 @@ import {
   createBubbleSpriteTexture,
   createGlowHaloTexture,
 } from './textureUtils.js';
+import { surfaceMaterial } from './surfaceTextures.js';
 
 let sharedGlowTex = null;
 function getGlowTexture() {
@@ -273,7 +274,7 @@ export class Stall3D {
       emissiveMap: tex,
       emissiveIntensity: 0.12,
     });
-    const sideMat = new THREE.MeshStandardMaterial({ color: 0x92400e, roughness: 0.7 });
+    const sideMat = surfaceMaterial('woodPlank', { params: { planks: 1 }, color: 0xc08a5a, bump: 0.8, props: { roughness: 0.7 } }); // 招牌木框側面
     const sign = new THREE.Mesh(signGeo, [sideMat, sideMat, sideMat, sideMat, frontMat, sideMat]);
 
     const isArcade = this.animType === 'claw_grab' || this.animType === 'pinball_launch';

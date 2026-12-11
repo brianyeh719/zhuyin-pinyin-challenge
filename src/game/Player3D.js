@@ -3,6 +3,7 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { SKIN_CATALOG, CHARACTER_SKINS, DEFAULT_SKIN_ID } from '../data/skinCatalog.js';
 import { createProceduralSkin, createFallbackWalker, disposeObject3D } from './ProceduralSkins.js';
 import { createBoneWalker } from './BoneRigWalker.js';
+import { enhanceGltfMaterials } from './modelMaterials.js';
 
 // 向下相容：其他模組仍可從 Player3D 匯入 CHARACTER_SKINS（資料已搬到 data/skinCatalog.js）
 export { CHARACTER_SKINS };
@@ -94,6 +95,7 @@ export class Player3D {
         this._clearModel();
 
         const model = gltf.scene;
+        enhanceGltfMaterials(gltf, skin.url); // 疊上表面細節（只改材質，不影響骨架與動畫）
         // 移除模型內附、不該出現的節點（例如背景平面）
         (skin.hideNodes || []).forEach((name) => model.getObjectByName(name)?.removeFromParent());
         model.traverse((child) => {

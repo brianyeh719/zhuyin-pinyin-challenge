@@ -48,3 +48,8 @@ npm run dev
 - 加題目：在 `src/data/stallsData.js` 的攤位物件加 `questions`，每題 `{ word, pinyin, zhuyin, at }`（`at` = 目標字是詞裡的第幾個字，從 0 開始）。注音會自動拆成聲母／介母／韻母／聲調，干擾選項與「教學考察點」也會自動產生；想自己寫說明可加選填的 `point`（考察點）與 `tip`（教學說明）。展開邏輯在 `src/data/stallQuestions.js`。
 - 輕聲的點統一寫在注音前面（˙ㄗ），和雙拼積木實驗桌一致。
 - 過年圍爐的注音鍵盤也把 ㄧ ㄨ ㄩ 獨立成「介母」一組。
+
+## 材質與貼圖（surfaceTextures／modelMaterials）
+- `src/game/surfaceTextures.js`：程式繪製、可無縫平鋪的表面材質庫（紅漆、藍琉璃瓦、灰泥、石磚、木紋、岩石、蘆葦、金屬水溝蓋、紅織錦、紅牆、細緻布料凹凸），每種同時有顏色貼圖與凹凸貼圖；貼圖與材質依參數快取共用，第一次使用才繪製。`surfaceMaterial(kind, opts)` 取得材質，`texturedBox / cylinderUV` 讓貼圖密度不受方塊大小影響，`addBumpFromMap` 替既有地板貼圖補凹凸。
+- `src/game/modelMaterials.js`：GLB 模型載入後由 `AssetLoader3D`（以及 `Player3D` 載入角色時）呼叫一次，在原本的色票貼圖上疊一層表面顆粒細節（以模型自身座標三向投影，骨架動畫與旋轉時不會游動）。想調整強度／密度改 `DEFAULT_DETAIL`；針對特定模型／材質客製寫在 `OVERRIDES`（目前有海綿夥伴的孔洞）。
+- 新增物件要貼材質：`import { surfaceMaterial, texturedBox } from './surfaceTextures.js'`，把 `new THREE.MeshStandardMaterial({ color })` 換成 `surfaceMaterial('woodPlank', { color, params })` 即可；新增種類在 `GENERATORS` 加一筆。

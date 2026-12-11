@@ -19,6 +19,7 @@ import {
   createBubbleSpriteTexture,
   createGlowHaloTexture,
 } from './textureUtils.js';
+import { surfaceMaterial, texturedBox, cylinderUV, addBumpFromMap } from './surfaceTextures.js';
 
 /**
  * 三區域 3D 地圖場景管理器（全面採用 Kenney CC0 精緻 3D 場景物件）
@@ -77,30 +78,36 @@ export class World3D {
     const arch = new THREE.Group();
     arch.position.set(x, 0, z);
 
-    const redMat = new THREE.MeshStandardMaterial({ color: 0xd93829, roughness: 0.55 });
-    const roofMat = new THREE.MeshStandardMaterial({ color: 0x294b9e, roughness: 0.5 });
-    const goldMat = new THREE.MeshStandardMaterial({ color: 0xfde047, roughness: 0.3 });
+    // 紅漆柱樑、藍琉璃瓦、金色脊飾（貼圖與材質由 surfaceTextures 快取共用）
+    const redMat = surfaceMaterial('lacquer', { bump: 0.5, props: { roughness: 0.42 } });
+    const roofMat = surfaceMaterial('roofTile', { bump: 1.2, props: { roughness: 0.4 } });
+    const goldMat = surfaceMaterial('lacquer', {
+      params: { base: [253, 224, 71], shade: [176, 128, 24] },
+      bump: 0.3,
+      props: { roughness: 0.28, metalness: 0.45 },
+    });
+    const stoneMat = surfaceMaterial('stoneBlock', { color: 0xdde3ec, bump: 1.0 });
 
     [-2.4, 2.4].forEach((px) => {
       const base = new THREE.Mesh(
-        new THREE.BoxGeometry(0.75, 0.42, 0.75),
-        new THREE.MeshStandardMaterial({ color: 0xcbd5e1 })
+        texturedBox(0.75, 0.42, 0.75, 0.8),
+        stoneMat
       );
       base.position.set(px, 0.21, 0);
-      const pillar = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.3, 3.6, 12), redMat);
+      const pillar = new THREE.Mesh(cylinderUV(new THREE.CylinderGeometry(0.26, 0.3, 3.6, 12), 1.6), redMat);
       pillar.position.set(px, 2.0, 0);
       pillar.castShadow = true;
       arch.add(base, pillar);
     });
 
-    const beam = new THREE.Mesh(new THREE.BoxGeometry(5.8, 0.46, 0.58), redMat);
+    const beam = new THREE.Mesh(texturedBox(5.8, 0.46, 0.58, 1.6), redMat);
     beam.position.set(0, 3.55, 0);
-    const roof1 = new THREE.Mesh(new THREE.BoxGeometry(6.6, 0.4, 1.55), roofMat);
+    const roof1 = new THREE.Mesh(texturedBox(6.6, 0.4, 1.55, 1.6), roofMat);
     roof1.position.set(0, 4.15, 0);
     roof1.castShadow = true;
-    const roof2 = new THREE.Mesh(new THREE.BoxGeometry(4.6, 0.36, 1.15), roofMat);
+    const roof2 = new THREE.Mesh(texturedBox(4.6, 0.36, 1.15, 1.6), roofMat);
     roof2.position.set(0, 4.52, 0);
-    const ridge = new THREE.Mesh(new THREE.BoxGeometry(4.9, 0.16, 0.24), goldMat);
+    const ridge = new THREE.Mesh(texturedBox(4.9, 0.16, 0.24, 1.6), goldMat);
     ridge.position.set(0, 4.74, 0);
     arch.add(beam, roof1, roof2, ridge);
 
@@ -261,8 +268,13 @@ export class World3D {
   }
 
   _buildBackgroundTown(parentGroup) {
-    const houseMat = new THREE.MeshStandardMaterial({ color: 0x463d6e, roughness: 0.9 });
-    const roofMat = new THREE.MeshStandardMaterial({ color: 0x322b54, roughness: 0.85 });
+    // 暮色灰泥牆（貼圖偏白灰，用色彩乘數染成夜市背景的紫藍色）與深紫瓦頂
+    const houseMat = surfaceMaterial('plaster', { color: 0x6a5e9e, bump: 0.7, props: { roughness: 0.92 } });
+    const roofMat = surfaceMaterial('roofTile', {
+      params: { base: '#4a3f86', mid: '#5f53a6', edge: '#211a45' },
+      bump: 1.2,
+      props: { roughness: 0.7 },
+    });
     const winMat = new THREE.MeshBasicMaterial({ color: 0xfde68a });
 
     const buildings = [
@@ -275,9 +287,9 @@ export class World3D {
     buildings.forEach((b) => {
       const g = new THREE.Group();
       g.position.set(b.x, 0, b.z);
-      const body = new THREE.Mesh(new THREE.BoxGeometry(b.w, b.h, 3.2), houseMat);
+      const body = new THREE.Mesh(texturedBox(b.w, b.h, 3.2, 2.2), houseMat);
       body.position.y = b.h / 2;
-      const roof = new THREE.Mesh(new THREE.BoxGeometry(b.w + 0.5, 0.5, 3.6), roofMat);
+      const roof = new THREE.Mesh(texturedBox(b.w + 0.5, 0.5, 3.6, 1.6), roofMat);
       roof.position.y = b.h + 0.25;
       g.add(body, roof);
 
@@ -323,7 +335,7 @@ export class World3D {
 
     const ground = new THREE.Mesh(
       new THREE.PlaneGeometry(36, 30),
-      new THREE.MeshStandardMaterial({ map: createJiufenGroundTexture(), roughness: 0.9 })
+      addBumpFromMap(new THREE.MeshStandardMaterial({ map: createJiufenGroundTexture(), roughness: 0.9 }), 0.8)
     );
     ground.rotation.x = -Math.PI / 2;
     ground.receiveShadow = true;
@@ -368,7 +380,7 @@ export class World3D {
 
     const floor = new THREE.Mesh(
       new THREE.PlaneGeometry(52, 42),
-      new THREE.MeshStandardMaterial({ map: createCobblestoneTexture(), roughness: 0.85 })
+      addBumpFromMap(new THREE.MeshStandardMaterial({ map: createCobblestoneTexture(), roughness: 0.85 }), 1.0)
     );
     floor.rotation.x = -Math.PI / 2;
     floor.receiveShadow = true;
@@ -390,8 +402,8 @@ export class World3D {
 
     // 廣場水溝蓋
     const manhole = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.72, 0.72, 0.03, 20),
-      new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.55, metalness: 0.25 })
+      new THREE.CylinderGeometry(0.72, 0.72, 0.03, 32),
+      surfaceMaterial('manhole', { color: 0xc8d2e0, bump: 1.4, props: { roughness: 0.5, metalness: 0.45 } })
     );
     manhole.position.set(-3.8, 0.015, -1.6);
     g.add(manhole);
@@ -431,7 +443,7 @@ export class World3D {
     // 木地板與中央紅地毯
     const floor = new THREE.Mesh(
       new THREE.PlaneGeometry(36, 32),
-      new THREE.MeshStandardMaterial({ map: createWoodFloorTexture(), roughness: 0.8 })
+      addBumpFromMap(new THREE.MeshStandardMaterial({ map: createWoodFloorTexture(), roughness: 0.8 }), 0.7)
     );
     floor.rotation.x = -Math.PI / 2;
     floor.receiveShadow = true;
@@ -448,8 +460,8 @@ export class World3D {
 
     // 後牆：紅牆＋福字斗方＋春聯＋橫批
     const wall = new THREE.Mesh(
-      new THREE.BoxGeometry(36, 7.4, 0.5),
-      new THREE.MeshStandardMaterial({ color: 0x8c1d24, roughness: 0.9 })
+      texturedBox(36, 7.4, 0.5, 2.4),
+      surfaceMaterial('redWall', { color: 0xd8b8b8, bump: 0.9, props: { roughness: 0.9 } })
     );
     wall.position.set(0, 3.7, -13.6);
     g.add(wall);
@@ -484,10 +496,18 @@ export class World3D {
 
     // 圍爐圓桌：紅桌巾、金邊、中央火鍋與一桌菜
     const table = new THREE.Group();
-    const wood = new THREE.MeshStandardMaterial({ color: 0x7c4a21, roughness: 0.7 });
-    const cloth = new THREE.MeshStandardMaterial({ color: 0xb91c1c, roughness: 0.85 });
-    const gold = new THREE.MeshStandardMaterial({ color: 0xfbbf24, roughness: 0.35, metalness: 0.3 });
-    const base = new THREE.Mesh(new THREE.CylinderGeometry(1.35, 1.5, 0.86, 28), wood);
+    const wood = surfaceMaterial('woodPlank', {
+      params: { planks: 5, light: [150, 96, 52], dark: [84, 48, 22] },
+      bump: 0.9,
+      props: { roughness: 0.6 },
+    });
+    const cloth = surfaceMaterial('damask', { bump: 0.5, props: { roughness: 0.85 } });
+    const gold = surfaceMaterial('lacquer', {
+      params: { base: [251, 191, 36], shade: [170, 118, 14] },
+      bump: 0.2,
+      props: { roughness: 0.32, metalness: 0.5 },
+    });
+    const base = new THREE.Mesh(cylinderUV(new THREE.CylinderGeometry(1.35, 1.5, 0.86, 28), 1.2), wood);
     base.position.y = 0.43;
     const top = new THREE.Mesh(new THREE.CylinderGeometry(1.64, 1.64, 0.08, 36), cloth);
     top.position.y = 0.9;
