@@ -106,6 +106,23 @@ export class QuizUI {
     return true;
   }
 
+  /**
+   * 外部玩法（如過年圍爐）答對時加分：連勝 +1 並存檔。
+   */
+  awardScore(amount, countStreak = true) {
+    if (!Number.isFinite(amount) || amount <= 0) return;
+    this.state.score += amount;
+    if (countStreak) this.state.streak += 1;
+    this._saveProgress();
+  }
+
+  /** 外部玩法答錯：連勝歸零（已經是 0 就不重複存檔） */
+  breakStreak() {
+    if (this.state.streak === 0) return;
+    this.state.streak = 0;
+    this._saveProgress();
+  }
+
   closeModal() {
     if (this._peekTimer) {
       clearTimeout(this._peekTimer);

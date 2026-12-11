@@ -2,6 +2,15 @@ import * as THREE from 'three';
 import { NIGHT_MARKET_STALLS, LEARNING_STATIONS } from '../data/stallsData.js';
 import { Stall3D } from './Stall3D.js';
 import { assetLoader } from './AssetLoader3D.js';
+import { RELATIVES } from '../data/reunionData.js';
+import { Relative3D } from './Relative3D.js';
+import {
+  createWoodFloorTexture,
+  createRoundCarpetTexture,
+  createFuTexture,
+  createCoupletTexture,
+  createBannerTexture,
+} from './reunionAssets.js';
 import {
   createCobblestoneTexture,
   createJiufenGroundTexture,
@@ -11,9 +20,10 @@ import {
 } from './textureUtils.js';
 
 /**
- * 雙區域 3D 地圖場景管理器（全面採用 Kenney CC0 精緻 3D 場景物件）
+ * 三區域 3D 地圖場景管理器（全面採用 Kenney CC0 精緻 3D 場景物件）
  * 1. learning（學習區：九份淘金與注音學堂）
  * 2. nightmarket（練習區：台灣夜市 17 攤雙拼挑戰）
+ * 3. reunion（過年圍爐：被 14 位親戚圍住，聽一句話、寫出關鍵字的注音／拼音）
  */
 export class World3D {
   constructor(scene) {
@@ -22,37 +32,45 @@ export class World3D {
     this.zoneGroups = {
       learning: new THREE.Group(),
       nightmarket: new THREE.Group(),
+      reunion: new THREE.Group(),
     };
     this.stallsByZone = {
       learning: [],
       nightmarket: [],
+      reunion: [],
     };
     this.collidersByZone = {
       learning: [],
       nightmarket: [],
+      reunion: [],
     };
     this.portals = {};
     this.boundsByZone = {
       learning: { minX: -12.5, maxX: 12.5, minZ: -10.5, maxZ: 13 },
       nightmarket: { minX: -18.5, maxX: 18.5, minZ: -14.2, maxZ: 14.5 },
+      reunion: { minX: -10.8, maxX: 10.8, minZ: -12.2, maxZ: 10.8 },
     };
     this.spawnByZone = {
       learning: { x: 0, z: 11.5 },
       nightmarket: { x: 0, z: -2.2 },
+      reunion: { x: 0, z: 2.7 },
     };
 
     this.lanternStrings = [];
     this.fireflies = [];
+    this.reunionSteam = [];
     this.time = 0;
 
     this._buildLearningZone();
     this._buildNightMarketZone();
+    this._buildReunionZone();
 
     this.scene.add(this.zoneGroups.learning);
     this.scene.add(this.zoneGroups.nightmarket);
+    this.scene.add(this.zoneGroups.reunion);
   }
 
-  _buildArchwayPortal(parentGroup, title, plaqueBg, x, z, targetZone, titleEn = '') {
+  _buildArchwayPortal(parentGroup, title, plaqueBg, x, z, targetZone, titleEn = '', opts = {}) {
     const arch = new THREE.Group();
     arch.position.set(x, 0, z);
 
@@ -135,7 +153,8 @@ export class World3D {
     const sprite = new THREE.Sprite(
       new THREE.SpriteMaterial({
         map: createBubbleSpriteTexture(
-          targetZone === 'nightmarket' ? '按 E / 走入前往【夜市練習區】' : '按 E / 走入回到【學習區】',
+          opts.promptText ||
+            (targetZone === 'nightmarket' ? '按 E / 走入前往【夜市練習區】' : '按 E / 走入回到【學習區】'),
           'prompt'
         ),
         transparent: true,
@@ -153,6 +172,7 @@ export class World3D {
       x,
       z: z + 0.9,
       targetZone,
+      fabLabel: opts.fabLabel || (targetZone === 'nightmarket' ? '進入夜市練習區 (E)' : '返回九份學堂 (E)'),
       ring: portalRing,
       sprite,
       colliders: [
@@ -418,9 +438,154 @@ export class World3D {
     this._buildFireflies(g, 36, 26);
   }
 
+  /**
+   * 過年圍爐：中央圍爐圓桌（火鍋），14 位親戚分內外兩圈圍著玩家。
+   * 親戚資料見 data/reunionData.js，答題流程見 ui/ReunionUI.js。
+   */
+  _buildReunionZone() {
+    const g = this.zoneGroups.reunion;
+    const colliders = this.collidersByZone.reunion;
+
+    // 木地板與中央紅地毯
+    const floor = new THREE.Mesh(
+      new THREE.PlaneGeometry(36, 32),
+      new THREE.MeshStandardMaterial({ map: createWoodFloorTexture(), roughness: 0.8 })
+    );
+    floor.rotation.x = -Math.PI / 2;
+    floor.receiveShadow = true;
+    g.add(floor);
+
+    const carpet = new THREE.Mesh(
+      new THREE.CircleGeometry(9.0, 48),
+      new THREE.MeshStandardMaterial({ map: createRoundCarpetTexture(), transparent: true, roughness: 0.95 })
+    );
+    carpet.rotation.x = -Math.PI / 2;
+    carpet.position.y = 0.012;
+    carpet.receiveShadow = true;
+    g.add(carpet);
+
+    // 後牆：紅牆＋福字斗方＋春聯＋橫批
+    const wall = new THREE.Mesh(
+      new THREE.BoxGeometry(36, 7.4, 0.5),
+      new THREE.MeshStandardMaterial({ color: 0x8c1d24, roughness: 0.9 })
+    );
+    wall.position.set(0, 3.7, -13.6);
+    g.add(wall);
+
+    const decorPlane = (tex, w, h, x, y) => {
+      const m = new THREE.Mesh(
+        new THREE.PlaneGeometry(w, h),
+        new THREE.MeshStandardMaterial({
+          map: tex,
+          transparent: true,
+          emissive: 0xffd9a0,
+          emissiveMap: tex,
+          emissiveIntensity: 0.16,
+        })
+      );
+      m.position.set(x, y, -13.32);
+      g.add(m);
+    };
+    [-7.4, 7.4].forEach((x) => decorPlane(createFuTexture(), 2.6, 2.6, x, 3.6));
+    decorPlane(createCoupletTexture('新春納福迎吉祥'), 0.9, 3.6, -4.9, 3.2);
+    decorPlane(createCoupletTexture('闔家團圓慶豐年'), 0.9, 3.6, 4.9, 3.2);
+    decorPlane(createBannerTexture('闔家團圓'), 4.2, 1.05, 0, 6.2);
+
+    // 紅燈籠串與角落燈柱
+    this._buildLanternString(g, 5.3, -9.4, -10, 10, 9);
+    [
+      [-9.6, -9.4],
+      [9.6, -9.4],
+      [-9.6, 8.6],
+      [9.6, 8.6],
+    ].forEach(([x, z]) => this._placeProp(g, '/assets3d/town/lantern.glb', x, z, 2.3, 0, colliders, 0.45));
+
+    // 圍爐圓桌：紅桌巾、金邊、中央火鍋與一桌菜
+    const table = new THREE.Group();
+    const wood = new THREE.MeshStandardMaterial({ color: 0x7c4a21, roughness: 0.7 });
+    const cloth = new THREE.MeshStandardMaterial({ color: 0xb91c1c, roughness: 0.85 });
+    const gold = new THREE.MeshStandardMaterial({ color: 0xfbbf24, roughness: 0.35, metalness: 0.3 });
+    const base = new THREE.Mesh(new THREE.CylinderGeometry(1.35, 1.5, 0.86, 28), wood);
+    base.position.y = 0.43;
+    const top = new THREE.Mesh(new THREE.CylinderGeometry(1.64, 1.64, 0.08, 36), cloth);
+    top.position.y = 0.9;
+    const rim = new THREE.Mesh(new THREE.TorusGeometry(1.64, 0.035, 8, 48), gold);
+    rim.rotation.x = Math.PI / 2;
+    rim.position.y = 0.94;
+    base.castShadow = true;
+    top.castShadow = true;
+    top.receiveShadow = true;
+    table.add(base, top, rim);
+    g.add(table);
+    colliders.push({ minX: -1.75, maxX: 1.75, minZ: -1.75, maxZ: 1.75 });
+
+    const TABLE_TOP = 0.95;
+    assetLoader.createInstance('/assets3d/food/pot-stew.glb', { targetHeight: 0.78 }).then(({ object }) => {
+      object.position.set(0, TABLE_TOP, 0);
+      g.add(object);
+    });
+    [
+      '/assets3d/food/fish.glb',
+      '/assets3d/food/dim-sum.glb',
+      '/assets3d/food/plate-dinner.glb',
+      '/assets3d/food/bowl-soup.glb',
+      '/assets3d/food/turkey.glb',
+      '/assets3d/food/pear.glb',
+    ].forEach((url, i, arr) => {
+      const a = (i / arr.length) * Math.PI * 2 + 0.3;
+      assetLoader.createInstance(url, { targetHeight: 0.36 }).then(({ object }) => {
+        object.position.set(Math.cos(a) * 1.08, TABLE_TOP, Math.sin(a) * 1.08);
+        object.rotation.y = -a;
+        g.add(object);
+      });
+    });
+
+    // 火鍋熱氣
+    const steamTex = assetLoader.getSoftParticleTexture();
+    for (let i = 0; i < 5; i++) {
+      const sprite = new THREE.Sprite(
+        new THREE.SpriteMaterial({
+          map: steamTex,
+          color: 0xfff8ef,
+          transparent: true,
+          opacity: 0.3,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false,
+        })
+      );
+      sprite.scale.set(0.7, 0.7, 1);
+      g.add(sprite);
+      this.reunionSteam.push({ sprite, phase: i / 5 });
+    }
+
+    // 爐火暖光
+    const warm = new THREE.PointLight(0xff9a4d, 2.4, 15, 1.4);
+    warm.position.set(0, 2.6, 0);
+    g.add(warm);
+
+    // 返回夜市牌樓（北側，避開親戚站位）
+    const portal = this._buildArchwayPortal(g, '返回夜市', '#a8241d', 0, -11.4, 'nightmarket', 'Back to Night Market', {
+      promptText: '按 E / 走入回到【夜市】',
+      fabLabel: '返回夜市 (E)',
+    });
+    this.portals.reunion = portal;
+    colliders.push(...portal.colliders);
+
+    // 親戚們
+    RELATIVES.forEach((cfg) => {
+      const rel = new Relative3D(cfg);
+      g.add(rel.group);
+      this.stallsByZone.reunion.push(rel);
+      colliders.push(rel.getCollider());
+    });
+
+    this._buildFireflies(g, 22, 22);
+  }
+
   setActiveZone(zoneId) {
     this.zoneGroups.learning.visible = zoneId === 'learning';
     this.zoneGroups.nightmarket.visible = zoneId === 'nightmarket';
+    this.zoneGroups.reunion.visible = zoneId === 'reunion';
   }
 
   getStalls(zoneId) {
@@ -453,6 +618,16 @@ export class World3D {
     this.fireflies.forEach((pts) => {
       pts.position.y = Math.sin(this.time * 1.1) * 0.16;
     });
+
+    if (activeZone === 'reunion') {
+      this.reunionSteam.forEach((st) => {
+        const t = (this.time * 0.35 + st.phase) % 1;
+        st.sprite.position.set(Math.sin(this.time + st.phase * 6) * 0.1, 1.5 + t * 1.3, Math.cos(this.time * 0.8 + st.phase * 6) * 0.1);
+        const sc = 0.5 + t * 0.9;
+        st.sprite.scale.set(sc, sc, 1);
+        st.sprite.material.opacity = 0.32 * (1 - t);
+      });
+    }
 
     const portal = this.portals[activeZone];
     let nearPortal = false;

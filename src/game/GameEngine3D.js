@@ -23,6 +23,8 @@ export class GameEngine3D {
     this.cameraDistance = 16.5;
     this.camYaw = 0; // 水平旋轉角 (radians)
     this.camPitch = 0.54; // 俯仰角 (0.24 ~ 1.25 radians)
+    // 各區域的預設視角（沒列出的區域用預設值）；圍爐場景人多，鏡頭拉遠、俯角加大才看得到整圈親戚
+    this.zoneCameraPresets = { reunion: { distance: 21, pitch: 0.8 } };
     this.isDraggingCamera = false;
     this.dragMoved = false;
     this.dragStart = { x: 0, y: 0 };
@@ -184,9 +186,10 @@ export class GameEngine3D {
   }
 
   resetCamera() {
+    const preset = this.zoneCameraPresets[this.activeZone] || { distance: 16.5, pitch: 0.54 };
     this.camYaw = 0;
-    this.camPitch = 0.54;
-    this.cameraDistance = 16.5;
+    this.camPitch = preset.pitch;
+    this.cameraDistance = preset.distance;
   }
 
   setCharacterSkin(skinId) {
@@ -233,7 +236,8 @@ export class GameEngine3D {
       const target = stalls.find((s) => s.id === id);
       if (target) {
         const pos = this.player.getPosition();
-        if (target.distanceTo(pos.x, pos.z) < 2.5) {
+        // openFromAnywhere：被圍住的場景（過年圍爐）不必走到面前，點到就開
+        if (target.config.openFromAnywhere || target.distanceTo(pos.x, pos.z) < 2.5) {
           this._openStall(target);
         } else {
           soundEngine.playClick();
@@ -254,7 +258,8 @@ export class GameEngine3D {
   }
 
   setZone(zoneId) {
-    if (zoneId !== 'learning' && zoneId !== 'nightmarket') return;
+    if (zoneId !== 'learning' && zoneId !== 'nightmarket' && zoneId !== 'reunion') return;
+    const prevZone = this.activeZone;
     this.activeZone = zoneId;
     this.world.setActiveZone(zoneId);
     const spawn = this.world.getSpawn(zoneId);
@@ -262,11 +267,12 @@ export class GameEngine3D {
     this.pendingInteractStallId = null;
 
     // 切換天色氣氛（學習區：九份暖暮藍；夜市區：溫馨紫藍夜色）
-    const bgHex = zoneId === 'learning' ? 0x223b5e : 0x2b244d;
+    const bgHex = zoneId === 'learning' ? 0x223b5e : zoneId === 'reunion' ? 0x3a1620 : 0x2b244d;
     this.scene.background.setHex(bgHex);
     this.scene.fog.color.setHex(bgHex);
 
-    // 立即將攝影機對準出生點
+    // 進出有專屬視角的區域（過年圍爐）時才重設視角，其他區域切換維持玩家自己調整的視角
+    if (this.zoneCameraPresets[zoneId] || this.zoneCameraPresets[prevZone]) this.resetCamera();
     this._snapCameraTo(spawn.x, spawn.z);
 
     if (this.callbacks.onZoneChange) {
@@ -301,18 +307,24 @@ export class GameEngine3D {
   /**
    * 同步已通關攤位星號
    */
-  syncClearedStalls(clearedSet) {
-    ['learning', 'nightmarket'].forEach((zone) => {
+  syncClearedStalls(clearedSet, zones = ['learning', 'nightmarket']) {
+    zones.forEach((zone) => {
       this.world.getStalls(zone).forEach((stall) => {
         stall.setCleared(clearedSet.has(stall.id));
       });
     });
   }
 
+  /** 同步過年圍爐中已答對親戚的星徽（進度由 ReunionUI 自己存） */
+  syncClearedRelatives(clearedSet) {
+    this.syncClearedStalls(clearedSet, ['reunion']);
+  }
+
   getStallById(id) {
     return (
       this.world.getStalls('nightmarket').find((s) => s.id === id) ||
       this.world.getStalls('learning').find((s) => s.id === id) ||
+      this.world.getStalls('reunion').find((s) => s.id === id) ||
       null
     );
   }

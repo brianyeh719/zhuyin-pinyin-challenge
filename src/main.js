@@ -3,6 +3,7 @@ import { getSkin } from './data/skinCatalog.js';
 import { SkinInventory } from './data/skinInventory.js';
 import { SkinShopUI } from './ui/SkinShopUI.js';
 import { QuizUI } from './ui/QuizUI.js';
+import { ReunionUI } from './ui/ReunionUI.js';
 import { ICONS } from './ui/icons.js';
 import { soundEngine } from './audio/soundEngine.js';
 import { bgmManager } from './audio/bgmManager.js';
@@ -16,6 +17,7 @@ document.querySelectorAll('[data-icon]').forEach((el) => {
 const container = document.getElementById('game-container');
 const btnZoneLearning = document.getElementById('btn-zone-learning');
 const btnZoneNightmarket = document.getElementById('btn-zone-nightmarket');
+const btnZoneReunion = document.getElementById('btn-zone-reunion');
 const btnPassport = document.getElementById('btn-passport');
 const btnGoldBook = document.getElementById('btn-gold-book');
 const btnSkin = document.getElementById('btn-skin');
@@ -57,20 +59,41 @@ const quizUI = new QuizUI({
   },
 });
 
+// 過年圍爐：親戚答題視窗（進度自己存，與夜市護照分開）
+const reunionUI = new ReunionUI({
+  quizUI,
+  onProgressChange: (cleared) => {
+    if (engine) engine.syncClearedRelatives(cleared);
+  },
+  onGotoRelative: (relativeId) => {
+    if (!engine) return;
+    if (engine.activeZone !== 'reunion') engine.setZone('reunion');
+    const target = engine.getStallById(relativeId);
+    if (target) {
+      const pt = target.getInteractPoint();
+      engine.player.setPosition(pt.x, pt.z);
+      engine.player.group.rotation.y = Math.atan2(target.config.worldX - pt.x, target.config.worldZ - pt.z);
+    }
+  },
+});
+
 engine = new GameEngine3D(container, {
   onZoneChange: (zoneId) => {
     bgmManager.playZone(zoneId);
-    const isLearning = zoneId === 'learning';
-    btnZoneLearning.classList.toggle('active', isLearning);
-    btnZoneLearning.setAttribute('aria-selected', String(isLearning));
-    btnZoneNightmarket.classList.toggle('active', !isLearning);
-    btnZoneNightmarket.setAttribute('aria-selected', String(!isLearning));
+    [
+      [btnZoneLearning, 'learning'],
+      [btnZoneNightmarket, 'nightmarket'],
+      [btnZoneReunion, 'reunion'],
+    ].forEach(([btn, id]) => {
+      btn.classList.toggle('active', zoneId === id);
+      btn.setAttribute('aria-selected', String(zoneId === id));
+    });
   },
   onProximityChange: (nearestStall, nearPortal) => {
     if (nearPortal) {
       interactFab.classList.remove('hidden');
-      interactFabLabel.textContent =
-        engine.activeZone === 'learning' ? '進入夜市練習區 (E)' : '返回九份學堂 (E)';
+      const portal = engine.world.getPortal(engine.activeZone);
+      interactFabLabel.textContent = portal ? portal.fabLabel : '切換區域 (E)';
     } else if (nearestStall) {
       interactFab.classList.remove('hidden');
       interactFabLabel.textContent = `開啟 ${nearestStall.name} (E)`;
@@ -79,7 +102,9 @@ engine = new GameEngine3D(container, {
     }
   },
   onOpenStall: (stall) => {
-    if (stall.id === 'gold_pan') {
+    if (stall.config.kind === 'relative') {
+      reunionUI.open(stall.config);
+    } else if (stall.id === 'gold_pan') {
       quizUI.openGoldPanning();
     } else if (stall.id === 'zhuyin_board') {
       quizUI.openCompendium('initials');
@@ -94,6 +119,7 @@ engine = new GameEngine3D(container, {
 // 初始化 HUD 與已解鎖星號狀態
 quizUI.updateHUD();
 engine.syncClearedStalls(quizUI.state.clearedStalls);
+engine.syncClearedRelatives(reunionUI.cleared);
 engine.setZone('learning');
 engine.start();
 
@@ -108,10 +134,20 @@ btnZoneNightmarket.onclick = () => {
   engine.setZone('nightmarket');
 };
 
+btnZoneReunion.onclick = () => {
+  soundEngine.playPortal();
+  engine.setZone('reunion');
+};
+
 // 頂部進度開啟圖鑑／護照
 btnGoldBook.onclick = () => {
   soundEngine.playClick();
   quizUI.openCompendium('initials');
+};
+
+document.getElementById('btn-reunion-log').onclick = () => {
+  soundEngine.playClick();
+  reunionUI.openLog();
 };
 
 btnPassport.onclick = () => {

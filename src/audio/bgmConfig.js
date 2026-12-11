@@ -15,6 +15,7 @@ export const BGM_CONFIG = {
   zones: {
     learning: 'zone-learning.mp3', // 九份淘金與注音學堂
     nightmarket: 'zone-nightmarket.mp3', // 夜市練習區
+    reunion: 'zone-reunion.mp3', // 過年圍爐（沒有這個檔案時會安靜地沒有音樂，不影響遊戲）
   },
 
   // 各關卡 BGM（key 必須等於 stallsData.js 裡的 id）

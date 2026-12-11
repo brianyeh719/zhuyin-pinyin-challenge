@@ -1914,3 +1914,194 @@ button {
   font-weight: 500;
   color: var(--text-muted);
 }
+
+/* ==========================================================================
+   過年圍爐（Reunion）— 親戚問話答題視窗
+   沿用既有設計代幣與元件（prompt-surface / slot-box / feedback-banner …），只補這個場景獨有的部分
+   ========================================================================== */
+.reunion-card {
+  width: min(720px, 96vw);
+}
+
+.reunion-caption {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--text-muted);
+  margin-bottom: 4px;
+}
+
+.reunion-sentence {
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.reunion-sentence strong {
+  color: var(--accent-text);
+}
+
+.reunion-slots {
+  flex-wrap: wrap;
+}
+
+.reunion-slots .slot-box {
+  width: 92px;
+  height: 78px;
+}
+
+.reunion-slots .slot-val {
+  font-size: 22px;
+  letter-spacing: 0.02em;
+}
+
+.reunion-input-row {
+  display: flex;
+}
+
+.reunion-input {
+  flex: 1;
+  height: 48px;
+  padding-inline: 16px;
+  border-radius: 12px;
+  border: 1px solid transparent;
+  background: var(--surface-raised);
+  box-shadow: var(--ring-border);
+  color: var(--text-primary);
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  transition-property: box-shadow;
+  transition-duration: 150ms;
+  transition-timing-function: var(--ease-out);
+}
+
+.reunion-input::placeholder {
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0;
+  color: var(--text-muted);
+}
+
+.reunion-input:focus-visible {
+  outline: none;
+  box-shadow: var(--ring-accent);
+}
+
+.reunion-input:disabled {
+  background: var(--surface-subtle);
+  color: var(--text-secondary);
+}
+
+.reunion-keypad {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px;
+  border-radius: 16px;
+  background: var(--surface-well);
+  box-shadow: var(--ring-border);
+}
+
+.reunion-key-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(46px, 1fr));
+  gap: 6px;
+}
+
+.reunion-key-grid.is-tones {
+  grid-template-columns: repeat(auto-fill, minmax(78px, 1fr));
+}
+
+.reunion-key {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  height: 44px;
+  border-radius: 10px;
+  border: 1px solid transparent;
+  background: var(--surface-raised);
+  color: var(--text-primary);
+  font-size: 20px;
+  font-weight: 800;
+  line-height: 1.1;
+  box-shadow: var(--tile-shadow);
+  cursor: pointer;
+  transition-property: scale, background-color, color, box-shadow;
+  transition-duration: 150ms;
+  transition-timing-function: var(--ease-out);
+}
+
+.reunion-key small {
+  font-size: 10.5px;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.reunion-key.is-action {
+  font-size: 14px;
+  background: var(--surface-subtle);
+}
+
+.reunion-key:not(:disabled):active {
+  scale: 0.94;
+}
+
+.reunion-key:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+@media (hover: hover) {
+  .reunion-key:not(:disabled):hover {
+    background: oklch(0.99 0.008 82);
+    box-shadow: var(--tile-shadow-hover);
+  }
+}
+
+.reunion-cards {
+  margin-top: 8px;
+}
+
+@media (max-width: 560px) {
+  .reunion-slots .slot-box {
+    width: 74px;
+    height: 68px;
+  }
+
+  .reunion-key-grid {
+    grid-template-columns: repeat(auto-fill, minmax(40px, 1fr));
+  }
+}
+
+.reunion-slots .slot-box {
+  cursor: pointer;
+  font-family: inherit;
+}
+
+.reunion-slots .slot-box.is-active {
+  border-style: solid;
+  border-color: transparent;
+  background: var(--surface-raised);
+  box-shadow: var(--ring-accent), 0 0 0 4px oklch(0.68 0.175 46 / 0.16);
+}
+
+.reunion-input-label {
+  align-self: center;
+  margin-inline-end: 10px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+
+.reunion-input-row {
+  align-items: center;
+}
+
+.reunion-log-line {
+  margin-top: 4px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--text-secondary);
+}
