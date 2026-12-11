@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { createProceduralSkin, createFallbackWalker, disposeObject3D } from '../game/ProceduralSkins.js';
+import { createBoneWalker } from '../game/BoneRigWalker.js';
 import { assetLoader } from '../game/AssetLoader3D.js';
 
 /**
@@ -57,6 +58,7 @@ export class SkinPreview {
     try {
       const { object, animations } = await assetLoader.createInstance(skin.url, {
         targetHeight: skin.targetHeight || 1.85,
+        hideNodes: skin.hideNodes || [],
       });
       if (this.disposed || token !== this._token) return;
       this.stage.add(object);
@@ -67,7 +69,8 @@ export class SkinPreview {
         this.anim = { mixer };
       } else {
         // 沒有走路片段的模型：用通用蹦跳步伐預覽（與遊戲內一致）
-        this.anim = createFallbackWalker(object);
+        this.anim =
+          (skin.rig && createBoneWalker(object.children[0], skin.rig)) || createFallbackWalker(object.children[0]);
       }
     } catch {
       // 載入失敗時保持空舞台

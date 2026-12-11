@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { SKIN_CATALOG, CHARACTER_SKINS, DEFAULT_SKIN_ID } from '../data/skinCatalog.js';
 import { createProceduralSkin, createFallbackWalker, disposeObject3D } from './ProceduralSkins.js';
+import { createBoneWalker } from './BoneRigWalker.js';
 
 // 向下相容：其他模組仍可從 Player3D 匯入 CHARACTER_SKINS（資料已搬到 data/skinCatalog.js）
 export { CHARACTER_SKINS };
@@ -93,6 +94,8 @@ export class Player3D {
         this._clearModel();
 
         const model = gltf.scene;
+        // 移除模型內附、不該出現的節點（例如背景平面）
+        (skin.hideNodes || []).forEach((name) => model.getObjectByName(name)?.removeFromParent());
         model.traverse((child) => {
           if (child.isMesh) {
             child.castShadow = true;
@@ -132,7 +135,7 @@ export class Player3D {
 
         // 模型沒有走路動畫時，改用通用的蹦跳步伐，確保每個角色都會「走」
         if (!this.actions.walk) {
-          this.proc = createFallbackWalker(model);
+          this.proc = (skin.rig && createBoneWalker(model, skin.rig)) || createFallbackWalker(model);
         }
       },
       undefined,

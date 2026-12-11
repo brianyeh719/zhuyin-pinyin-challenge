@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { NIGHT_MARKET_STALLS, LEARNING_STATIONS } from '../data/stallsData.js';
 import { Stall3D } from './Stall3D.js';
 import { assetLoader } from './AssetLoader3D.js';
+import { River3D } from './River3D.js';
 import { RELATIVES } from '../data/reunionData.js';
 import { Relative3D } from './Relative3D.js';
 import {
@@ -58,6 +59,7 @@ export class World3D {
 
     this.lanternStrings = [];
     this.fireflies = [];
+    this.rivers = [];
     this.reunionSteam = [];
     this.time = 0;
 
@@ -315,46 +317,12 @@ export class World3D {
     ground.receiveShadow = true;
     g.add(ground);
 
-    // 九份閃亮山溪
-    const stream = new THREE.Mesh(
-      new THREE.PlaneGeometry(34, 2.6),
-      new THREE.MeshStandardMaterial({
-        color: 0x38bdf8,
-        emissive: 0x0284c7,
-        emissiveIntensity: 0.2,
-        transparent: true,
-        opacity: 0.82,
-        roughness: 0.15,
-      })
-    );
-    stream.rotation.x = -Math.PI / 2;
-    stream.position.set(0, 0.02, 2.4);
-    g.add(stream);
-
-    // 使用 Kenney 精緻木橋模型跨越溪流
-    const BRIDGE_XS = [-5.8, 5.8];
-    BRIDGE_XS.forEach((bx) => {
-      this._placeProp(g, '/assets3d/forest/bridge.glb', bx, 2.4, 1.35, Math.PI / 2);
-    });
-
-    // 溪流碰撞：玩家無法涉水，只能從橋面通過（橋寬約 2.3，兩側各留 1.2 的通道）
-    const RIVER_MIN_Z = 1.3;
-    const RIVER_MAX_Z = 3.5;
-    const BRIDGE_HALF_GAP = 1.2;
-    const WORLD_EDGE = 20;
-    const edges = [-WORLD_EDGE];
-    BRIDGE_XS.slice()
-      .sort((a, b) => a - b)
-      .forEach((bx) => edges.push(bx - BRIDGE_HALF_GAP, bx + BRIDGE_HALF_GAP));
-    edges.push(WORLD_EDGE);
-    for (let i = 0; i < edges.length; i += 2) {
-      colliders.push({
-        minX: edges[i],
-        maxX: edges[i + 1],
-        minZ: RIVER_MIN_Z,
-        maxZ: RIVER_MAX_Z,
-      });
-    }
+    // 九份山溪：蜿蜒的寬溪（水面約 4.4 寬），只有兩座木橋能過溪。
+    // 視覺與碰撞由 River3D 以同一條中線／寬度產生，所以看得到水的地方就走不過去。
+    const river = new River3D({ centerZ: 2.2, halfWidth: 2.2, bridgeXs: [-5.8, 5.8] });
+    g.add(river.group);
+    colliders.push(...river.colliders);
+    this.rivers.push(river);
 
     // 溪邊岩石、花草、燈籠與大樹
     this._placeProp(g, '/assets3d/forest/rocks-high.glb', -9.5, 2.5, 1.4, 0.4, colliders, 0.8);
@@ -363,8 +331,8 @@ export class World3D {
     this._placeProp(g, '/assets3d/town/tree-high-round.glb', 11.2, -9.2, 4.6, -0.3);
     this._placeProp(g, '/assets3d/town/lantern.glb', -9.2, 6.2, 2.1, 0, colliders, 0.45);
     this._placeProp(g, '/assets3d/town/lantern.glb', 9.2, 6.2, 2.1, 0, colliders, 0.45);
-    this._placeProp(g, '/assets3d/holiday/bench.glb', -6.8, 6.4, 0.95, 0, colliders, 0.7);
-    this._placeProp(g, '/assets3d/holiday/bench.glb', 6.8, 6.4, 0.95, 0, colliders, 0.7);
+    this._placeProp(g, '/assets3d/holiday/bench.glb', -6.8, 9.0, 0.95, 0, colliders, 0.7);
+    this._placeProp(g, '/assets3d/holiday/bench.glb', 6.8, 9.0, 0.95, 0, colliders, 0.7);
 
     this._buildLanternString(g, 3.8, -7.2, -10.5, 10.5, 9);
 
@@ -618,6 +586,8 @@ export class World3D {
     this.fireflies.forEach((pts) => {
       pts.position.y = Math.sin(this.time * 1.1) * 0.16;
     });
+
+    this.rivers.forEach((river) => river.update(dt));
 
     if (activeZone === 'reunion') {
       this.reunionSteam.forEach((st) => {

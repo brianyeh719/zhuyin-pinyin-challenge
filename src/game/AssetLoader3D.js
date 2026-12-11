@@ -64,10 +64,16 @@ class AssetLoader3D {
   /**
    * 載入並回傳縮放貼齊地面／置中後的模型克隆
    */
-  async createInstance(url, { targetHeight = null, targetWidth = null, alignBottom = true, centerXZ = true } = {}) {
+  async createInstance(url, { targetHeight = null, targetWidth = null, alignBottom = true, centerXZ = true, hideNodes = [] } = {}) {
     const gltf = await this.load(url);
-    const hasSkin = Boolean(gltf.animations && gltf.animations.length > 0);
+    // 有動畫或有骨架（SkinnedMesh）的模型必須用 SkeletonUtils 複製，否則骨頭會與原件共用
+    let hasSkin = Boolean(gltf.animations && gltf.animations.length > 0);
+    gltf.scene.traverse((o) => {
+      if (o.isSkinnedMesh) hasSkin = true;
+    });
     const root = hasSkin ? SkeletonUtils.clone(gltf.scene) : gltf.scene.clone();
+    // 移除模型內附、不該出現的節點（例如背景平面），要在量測尺寸前移除
+    hideNodes.forEach((name) => root.getObjectByName(name)?.removeFromParent());
 
     const wrapper = new THREE.Group();
     wrapper.add(root);
