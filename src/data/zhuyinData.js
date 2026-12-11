@@ -56,6 +56,11 @@ export const ZHUYIN_FINALS = [
   { id: 'gold37', zhuyin: 'ㄦ', pinyin: 'er', shortPinyin: 'er', group: '捲舌韻母', example: '二 (èr)', audioText: '兒', confusable: ['ㄜ', 'ㄣ', 'ㄧ'] },
 ];
 
+// 介母（ㄧ ㄨ ㄩ）：可以和聲母、其他韻母結合；雙拼積木實驗桌把它們獨立成一欄
+const MEDIAL_SYMBOLS = ['ㄧ', 'ㄨ', 'ㄩ'];
+export const ZHUYIN_MEDIALS = ZHUYIN_FINALS.filter((f) => MEDIAL_SYMBOLS.includes(f.zhuyin));
+export const ZHUYIN_FINALS_WITHOUT_MEDIALS = ZHUYIN_FINALS.filter((f) => !MEDIAL_SYMBOLS.includes(f.zhuyin));
+
 export const ALL_ZHUYIN_SYMBOLS = [...ZHUYIN_INITIALS, ...ZHUYIN_FINALS];
 
 export const TONE_MARKS = [

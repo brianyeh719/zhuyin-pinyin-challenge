@@ -1,4 +1,5 @@
 import { ZHUYIN_INITIALS, ZHUYIN_FINALS, TONE_MARKS } from './zhuyinData.js';
+import { MEDIAL_SYLLABLES } from './medialSyllableData.js';
 
 /**
  * 注音音節資料表（聲母 + 韻母 → 能唸出的音節）
@@ -240,6 +241,9 @@ export const SYLLABLES = {
   'ㄩ': ['迂', '魚', '雨', '玉', ''],
 };
 
+// 合併含介母（ㄧㄨㄩ）的音節：key 為「聲母＋介母＋韻母」，例如 ㄋㄧㄢ、ㄏㄨㄚ
+Object.assign(SYLLABLES, MEDIAL_SYLLABLES);
+
 /* ============================================================
    查詢與說明（雙拼積木實驗桌使用）
    ============================================================ */
@@ -250,6 +254,19 @@ const EMPTY_RHYME_INITIALS = ['ㄓ', 'ㄔ', 'ㄕ', 'ㄖ', 'ㄗ', 'ㄘ', 'ㄙ'];
 const FINAL_PINYIN = {
   ㄧ: 'i', ㄨ: 'u', ㄩ: 'ü', ㄚ: 'a', ㄛ: 'o', ㄜ: 'e', ㄝ: 'ê', ㄞ: 'ai',
   ㄟ: 'ei', ㄠ: 'ao', ㄡ: 'ou', ㄢ: 'an', ㄣ: 'en', ㄤ: 'ang', ㄥ: 'eng', ㄦ: 'er',
+};
+// 介母＋韻母的拼音（前面有聲母時的寫法）
+const COMPOUND_FINAL_PINYIN = {
+  ㄧㄚ: 'ia', ㄧㄛ: 'io', ㄧㄝ: 'ie', ㄧㄠ: 'iao', ㄧㄡ: 'iu', ㄧㄢ: 'ian', ㄧㄣ: 'in', ㄧㄤ: 'iang', ㄧㄥ: 'ing',
+  ㄨㄚ: 'ua', ㄨㄛ: 'uo', ㄨㄞ: 'uai', ㄨㄟ: 'ui', ㄨㄢ: 'uan', ㄨㄣ: 'un', ㄨㄤ: 'uang', ㄨㄥ: 'ong',
+  ㄩㄝ: 'üe', ㄩㄢ: 'üan', ㄩㄣ: 'ün', ㄩㄥ: 'iong',
+};
+// 沒有聲母時：ㄧ 開頭寫 y、ㄨ 開頭寫 w、ㄩ 開頭寫 yu
+const ZERO_INITIAL_PINYIN = {
+  ㄧ: 'yi', ㄨ: 'wu', ㄩ: 'yu',
+  ㄧㄚ: 'ya', ㄧㄛ: 'yo', ㄧㄝ: 'ye', ㄧㄠ: 'yao', ㄧㄡ: 'you', ㄧㄢ: 'yan', ㄧㄣ: 'yin', ㄧㄤ: 'yang', ㄧㄥ: 'ying',
+  ㄨㄚ: 'wa', ㄨㄛ: 'wo', ㄨㄞ: 'wai', ㄨㄟ: 'wei', ㄨㄢ: 'wan', ㄨㄣ: 'wen', ㄨㄤ: 'wang', ㄨㄥ: 'weng',
+  ㄩㄝ: 'yue', ㄩㄢ: 'yuan', ㄩㄣ: 'yun', ㄩㄥ: 'yong',
 };
 const TONE_COMBINING = { 1: '\u0304', 2: '\u0301', 3: '\u030c', 4: '\u0300' };
 
@@ -284,13 +301,14 @@ export function formatZhuyin(ini, fin, toneId) {
 export function toPinyin(ini, fin, toneId) {
   let py;
   if (!ini) {
-    py = { ㄧ: 'yi', ㄨ: 'wu', ㄩ: 'yu' }[fin] || FINAL_PINYIN[fin] || '';
+    py = ZERO_INITIAL_PINYIN[fin] || FINAL_PINYIN[fin] || '';
   } else if (!fin) {
     py = initialPinyin(ini) + (EMPTY_RHYME_INITIALS.includes(ini) ? 'i' : '');
-  } else if (['ㄐ', 'ㄑ', 'ㄒ'].includes(ini) && fin === 'ㄩ') {
-    py = initialPinyin(ini) + 'u'; // ju qu xu（ü 上的兩點省略）
+  } else if (['ㄐ', 'ㄑ', 'ㄒ'].includes(ini) && fin.startsWith('ㄩ') && fin !== 'ㄩㄥ') {
+    // ju qu xu / jue que xue / juan quan xuan / jun qun xun（ü 上的兩點省略）
+    py = initialPinyin(ini) + (FINAL_PINYIN[fin] || COMPOUND_FINAL_PINYIN[fin] || '').replace('ü', 'u');
   } else {
-    py = initialPinyin(ini) + FINAL_PINYIN[fin];
+    py = initialPinyin(ini) + (FINAL_PINYIN[fin] || COMPOUND_FINAL_PINYIN[fin] || '');
   }
   return addToneMark(py, Number(toneId));
 }
@@ -306,7 +324,17 @@ export function explainIllegal(ini, fin) {
   if (!ini && !fin) return '請先選一個聲母或韻母。';
   if (!fin) return `「${ini}」是聲母，只有聲音的開頭，後面要接韻母才唸得完整。`;
   if (!ini) return `「${fin}」不能單獨成音，前面要接聲母。`;
+  if (fin.length > 1 && fin.endsWith('ㄦ')) return 'ㄦ 是捲舌韻母，不和聲母、介母相拼，只能單獨唸成「兒」。';
   if (fin === 'ㄦ') return 'ㄦ 是捲舌韻母，不和聲母相拼，只能單獨唸成「兒」。';
+  if (fin.length > 1 && EMPTY_RHYME_INITIALS.includes(ini) && /^[ㄧㄩ]/.test(fin)) {
+    return `${ini} 不和介母 ${fin[0]} 相拼（ㄓ ㄔ ㄕ ㄖ ㄗ ㄘ ㄙ 後面不能接 ㄧ、ㄩ）。`;
+  }
+  if (['ㄅ', 'ㄆ', 'ㄇ', 'ㄈ'].includes(ini) && fin.startsWith('ㄨ') && fin.length > 1) {
+    return `${ini} 後面的 ㄨ 只能單獨成音（${ini}ㄨ），不能再接其他韻母。`;
+  }
+  if (fin.startsWith('ㄩ') && fin.length > 1) {
+    return `ㄩ 只能接在 ${symbolList(initialsBefore('ㄩ'))} 後面，所以沒有「${ini}${fin}」這個音。`;
+  }
   if (EMPTY_RHYME_INITIALS.includes(ini) && fin === 'ㄧ') {
     return `${ini} 本身就帶著 ㄧ 的聲音（單獨唸就是 ${toPinyin(ini, '', 1)}），所以不能再接 ㄧ。把韻母改成「無」就能聽到它的音了。`;
   }

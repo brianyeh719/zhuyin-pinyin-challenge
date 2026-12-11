@@ -19,6 +19,29 @@ export class SkinShopUI {
     this.onEquip = onEquip;
     this.selectedId = inventory.equipped;
     this.preview = null;
+    // 自備模型（optional）只有在檔案真的存在時才上架
+    this.availableOptional = new Set();
+    this._probeOptionalSkins();
+  }
+
+  async _probeOptionalSkins() {
+    await Promise.all(
+      SKIN_CATALOG.filter((s) => s.optional).map(async (skin) => {
+        try {
+          const res = await fetch(skin.url, { method: 'HEAD' });
+          const type = res.headers.get('content-type') || '';
+          // 開發伺服器對不存在的檔案可能回傳 index.html，要排除
+          if (res.ok && !type.includes('text/html')) this.availableOptional.add(skin.id);
+        } catch {
+          // 不可用就維持隱藏
+        }
+      })
+    );
+    if (document.getElementById('shop-grid')) this._refreshGrid();
+  }
+
+  _visibleSkins() {
+    return SKIN_CATALOG.filter((s) => !s.optional || this.availableOptional.has(s.id));
   }
 
   open() {
@@ -85,7 +108,7 @@ export class SkinShopUI {
     if (!grid) return;
     const score = this.quizUI.state.score;
 
-    grid.innerHTML = SKIN_CATALOG.map((skin) => {
+    grid.innerHTML = this._visibleSkins().map((skin) => {
       const owned = this.inventory.isOwned(skin.id);
       const equipped = this.inventory.equipped === skin.id;
       const affordable = score >= skin.price;

@@ -1,6 +1,8 @@
 import {
   ZHUYIN_INITIALS,
   ZHUYIN_FINALS,
+  ZHUYIN_MEDIALS,
+  ZHUYIN_FINALS_WITHOUT_MEDIALS,
   ALL_ZHUYIN_SYMBOLS,
   TONE_MARKS,
 } from '../data/zhuyinData.js';
@@ -34,6 +36,7 @@ export class QuizUI {
     this.goldLocked = false;
 
     this.labInitial = 'ㄋ';
+    this.labMedial = ''; // 介母：ㄧ ㄨ ㄩ（可與聲母、其他韻母結合）
     this.labFinal = 'ㄞ';
     this.labTone = '3';
   }
@@ -765,7 +768,7 @@ export class QuizUI {
           <div class="header-title-group">
             <div class="header-eyebrow"><span>九份學堂</span></div>
             <h2 id="modal-title">雙拼積木實驗桌</h2>
-            <p class="sub-focus">自由挑選聲母、韻母與聲調，聽聽整個音節怎麼唸；唸不出來的組合會告訴你為什麼</p>
+            <p class="sub-focus">自由挑選聲母、介母、韻母與聲調，聽聽整個音節怎麼唸；唸不出來的組合會告訴你為什麼</p>
           </div>
           <button class="icon-close-btn" id="btn-close-modal" aria-label="關閉">${icon('close')}</button>
         </div>
@@ -795,10 +798,20 @@ export class QuizUI {
             </div>
           </div>
           <div>
-            <div class="col-title">韻母（16 個）</div>
+            <div class="col-title">介母（3 個）<span class="col-hint">ㄧ ㄨ ㄩ 可以放在聲母和韻母中間，也能單獨當韻母</span></div>
+            <div class="mini-tile-grid">
+              <button class="mini-tile ${this.labMedial === '' ? 'selected' : ''}" data-kind="med" data-val="">無<small>—</small></button>
+              ${ZHUYIN_MEDIALS.map(
+                (m) =>
+                  `<button class="mini-tile ${m.zhuyin === this.labMedial ? 'selected' : ''}" data-kind="med" data-val="${m.zhuyin}">${m.zhuyin}<small>${m.shortPinyin}</small></button>`
+              ).join('')}
+            </div>
+          </div>
+          <div>
+            <div class="col-title">韻母（13 個）</div>
             <div class="mini-tile-grid">
               <button class="mini-tile ${this.labFinal === '' ? 'selected' : ''}" data-kind="fin" data-val="">無<small>—</small></button>
-              ${ZHUYIN_FINALS.map(
+              ${ZHUYIN_FINALS_WITHOUT_MEDIALS.map(
                 (f) =>
                   `<button class="mini-tile ${f.zhuyin === this.labFinal ? 'selected' : ''}" data-kind="fin" data-val="${f.zhuyin}">${f.zhuyin}<small>${f.shortPinyin}</small></button>`
               ).join('')}
@@ -821,7 +834,9 @@ export class QuizUI {
 
     const updatePreview = () => {
       const toneObj = TONE_MARKS.find((t) => t.id === this.labTone) || TONE_MARKS[0];
-      const result = lookupSyllable(this.labInitial, this.labFinal, this.labTone);
+      // 介母＋韻母合起來就是完整的韻母部分（例：ㄧ + ㄢ = ㄧㄢ）
+      const fullFinal = `${this.labMedial}${this.labFinal}`;
+      const result = lookupSyllable(this.labInitial, fullFinal, this.labTone);
       const illegal = result.status === 'illegal';
 
       document.querySelector('.lab-preview-bar').classList.toggle('is-illegal', illegal);
@@ -839,7 +854,7 @@ export class QuizUI {
         }</strong><p>${result.reason}</p></div>`;
       } else {
         const matchedStalls = NIGHT_MARKET_STALLS.filter(
-          (s) => s.initial === this.labInitial && s.final === this.labFinal
+          (s) => s.initial === this.labInitial && s.final === fullFinal
         );
         const wordNote = result.isWord
           ? `<p>輕聲只出現在詞語裡，所以播放示範詞「<strong style="display:inline">${result.text}</strong>」，注意最後一個字又輕又短。</p>`
@@ -874,6 +889,7 @@ export class QuizUI {
         const kind = btn.dataset.kind;
         const val = btn.dataset.val;
         if (kind === 'init') this.labInitial = val;
+        else if (kind === 'med') this.labMedial = val;
         else if (kind === 'fin') this.labFinal = val;
         else if (kind === 'tone') this.labTone = val;
 

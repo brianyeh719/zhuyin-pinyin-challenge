@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { createProceduralSkin, disposeObject3D } from '../game/ProceduralSkins.js';
+import { createProceduralSkin, createFallbackWalker, disposeObject3D } from '../game/ProceduralSkins.js';
 import { assetLoader } from '../game/AssetLoader3D.js';
 
 /**
@@ -50,7 +50,7 @@ export class SkinPreview {
       const rig = createProceduralSkin(skin.builder);
       if (!rig || token !== this._token) return;
       this.stage.add(rig.root);
-      this.anim = { animate: rig.animate };
+      this.anim = { animate: rig.animate, disposable: true };
       return;
     }
 
@@ -60,11 +60,14 @@ export class SkinPreview {
       });
       if (this.disposed || token !== this._token) return;
       this.stage.add(object);
-      if (animations.length > 0) {
+      const walkClip = animations.find((c) => c.name.toLowerCase().includes('walk'));
+      if (walkClip) {
         const mixer = new THREE.AnimationMixer(object);
-        const clip = animations.find((c) => c.name === 'walk') || animations[0];
-        mixer.clipAction(clip).play();
+        mixer.clipAction(walkClip).play();
         this.anim = { mixer };
+      } else {
+        // 沒有走路片段的模型：用通用蹦跳步伐預覽（與遊戲內一致）
+        this.anim = createFallbackWalker(object);
       }
     } catch {
       // 載入失敗時保持空舞台
@@ -75,7 +78,7 @@ export class SkinPreview {
     while (this.stage.children.length > 0) {
       const child = this.stage.children[0];
       this.stage.remove(child);
-      if (this.anim && this.anim.animate) disposeObject3D(child);
+      if (this.anim && this.anim.disposable) disposeObject3D(child);
     }
     this.anim = null;
   }

@@ -17,6 +17,7 @@
 - 商店內有 3D 預覽（原地走路動畫）；所有角色在遊戲中移動時都有走路動畫、答對時有慶祝動作。
 - 擁有與裝備狀態存於 `localStorage`（`zhuyin_skin_inventory_v1`），積分仍沿用原本存檔。
 - 新增皮膚：在 `src/data/skinCatalog.js` 加一筆；程式角色再到 `src/game/ProceduralSkins.js` 註冊 builder。
+- 自備模型（「海綿夥伴」，100 積分）：把 Blender 匯出的 `sponge.glb` 放進 `public/models/` 即會上架；沒有檔案時商店不會顯示它。模型若沒有 `walk` 動畫片段，會自動套用通用的蹦跳走路動畫。
 
 ## 啟動方式
 ```bash

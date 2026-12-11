@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { SKIN_CATALOG, CHARACTER_SKINS, DEFAULT_SKIN_ID } from '../data/skinCatalog.js';
-import { createProceduralSkin, disposeObject3D } from './ProceduralSkins.js';
+import { createProceduralSkin, createFallbackWalker, disposeObject3D } from './ProceduralSkins.js';
 
 // 向下相容：其他模組仍可從 Player3D 匯入 CHARACTER_SKINS（資料已搬到 data/skinCatalog.js）
 export { CHARACTER_SKINS };
@@ -53,7 +53,7 @@ export class Player3D {
     while (this.modelRoot.children.length > 0) {
       const child = this.modelRoot.children[0];
       this.modelRoot.remove(child);
-      if (this.proc) disposeObject3D(child);
+      if (this.proc && this.proc.disposable) disposeObject3D(child);
     }
     if (this.mixer) {
       this.mixer.stopAllAction();
@@ -75,7 +75,7 @@ export class Player3D {
       if (rig) {
         this._clearModel();
         this.modelRoot.add(rig.root);
-        this.proc = rig;
+        this.proc = { animate: rig.animate, disposable: true };
         return;
       }
       // builder 不存在 → 退回預設皮膚
@@ -120,14 +120,26 @@ export class Player3D {
         if (gltf.animations && gltf.animations.length > 0) {
           this.mixer = new THREE.AnimationMixer(model);
           gltf.animations.forEach((clip) => {
-            this.actions[clip.name] = this.mixer.clipAction(clip);
+            const action = this.mixer.clipAction(clip);
+            this.actions[clip.name] = action;
+            // 其他來源的模型片段名稱不一定叫 walk / idle，用名稱關鍵字補上別名
+            const lower = clip.name.toLowerCase();
+            if (lower.includes('walk') && !this.actions.walk) this.actions.walk = action;
+            if (lower.includes('idle') && !this.actions.idle) this.actions.idle = action;
           });
           this._playAction(this.isMoving ? 'walk' : 'idle', 0);
+        }
+
+        // 模型沒有走路動畫時，改用通用的蹦跳步伐，確保每個角色都會「走」
+        if (!this.actions.walk) {
+          this.proc = createFallbackWalker(model);
         }
       },
       undefined,
       (err) => {
         console.warn('無法載入角色模型:', skin.url, err);
+        // 模型檔不存在或損毀時，退回預設角色，避免角色消失
+        if (token === this._loadToken && skin.id !== DEFAULT_SKIN_ID) this.loadSkin(DEFAULT_SKIN_ID);
       }
     );
   }

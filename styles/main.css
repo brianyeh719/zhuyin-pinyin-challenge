@@ -1906,3 +1906,11 @@ button {
   .shop-canvas { aspect-ratio: 16 / 10; }
   .shop-grid { max-height: 36vh; }
 }
+
+.col-title .col-hint {
+  display: block;
+  margin-top: 2px;
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--text-muted);
+}

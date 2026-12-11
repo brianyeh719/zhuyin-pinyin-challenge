@@ -21,6 +21,8 @@ export const SKIN_CATALOG = [
   { id: 'panda', label: '🐼 胖達', emoji: '🐼', name: '胖達', price: 800, kind: 'procedural', builder: 'panda', blurb: '圓滾滾的熊貓，走起路來一晃一晃。', tint: '#e8e8e8' },
   { id: 'dino', label: '🦖 小恐龍', emoji: '🦖', name: '小恐龍', price: 1000, kind: 'procedural', builder: 'dino', blurb: '背上有橘色尖刺，尾巴大力甩動。', tint: '#6cc070' },
   { id: 'alien', label: '👽 星星人', emoji: '👽', name: '星星人', price: 1300, kind: 'procedural', builder: 'alien', blurb: '從遠方星球來學注音，觸角會跟著晃。', tint: '#a58be0' },
+  // 使用者自備模型：把 sponge.glb 放進 public/models/ 即會出現在商店（檔案不存在時自動隱藏）
+  { id: 'sponge', label: '🧽 海綿夥伴', emoji: '🧽', name: '海綿夥伴', price: 100, kind: 'glb', url: '/models/sponge.glb', targetHeight: 1.7, optional: true, blurb: '自備的 3D 角色模型，走路時會蹦蹦跳跳。', tint: '#f5dc4a' },
   { id: 'boba', label: '🧋 珍奶小子', emoji: '🧋', name: '珍奶小子', price: 1600, kind: 'procedural', builder: 'boba', blurb: '夜市限定！一杯會走路的珍珠奶茶。', tint: '#d2a679' },
 ];
 

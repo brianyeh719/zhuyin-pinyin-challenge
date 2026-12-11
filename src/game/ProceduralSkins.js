@@ -646,6 +646,34 @@ export function createProceduralSkin(builderId) {
   return build ? build() : null;
 }
 
+/**
+ * 給「沒有走路動畫片段」的 GLB 模型用的通用走路動畫：
+ * 整體上下彈跳、左右搖擺、輕微壓縮伸展（蹦蹦跳跳的步伐）。慶祝時原地跳躍。
+ */
+export function createFallbackWalker(model) {
+  const baseY = model.position.y;
+  const baseScale = model.scale.clone();
+  let phase = 0;
+  let blend = 0;
+  let celebrate = 0;
+  let t = 0;
+  return {
+    disposable: false,
+    animate(dt, moving, celebrating) {
+      t += dt;
+      blend += ((moving ? 1 : 0) - blend) * Math.min(1, dt * 10);
+      celebrate += ((celebrating ? 1 : 0) - celebrate) * Math.min(1, dt * 12);
+      phase += dt * 10 * blend;
+      const hop = Math.abs(Math.sin(phase)) * 0.12 * blend;
+      const jump = Math.abs(Math.sin(t * 9)) * 0.32 * celebrate;
+      const squash = 1 + Math.cos(phase * 2) * 0.04 * blend + Math.sin(t * 2.2) * 0.012 * (1 - blend);
+      model.position.y = baseY + hop + jump;
+      model.rotation.z = Math.sin(phase) * 0.12 * blend;
+      model.scale.set(baseScale.x / Math.sqrt(squash), baseScale.y * squash, baseScale.z / Math.sqrt(squash));
+    },
+  };
+}
+
 /** 釋放程式角色的幾何與材質 */
 export function disposeObject3D(obj) {
   obj.traverse((child) => {
