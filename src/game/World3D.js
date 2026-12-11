@@ -45,7 +45,8 @@ export class World3D {
       nightmarket: [],
       reunion: [],
     };
-    this.portals = {};
+    // 每個區域可以有多扇門：portals[zoneId] = [{ x, z, targetZone, fabLabel, ring, sprite, colliders }, ...]
+    this.portals = { learning: [], nightmarket: [], reunion: [] };
     this.boundsByZone = {
       learning: { minX: -12.5, maxX: 12.5, minZ: -10.5, maxZ: 13 },
       nightmarket: { minX: -18.5, maxX: 18.5, minZ: -14.2, maxZ: 14.5 },
@@ -156,7 +157,11 @@ export class World3D {
       new THREE.SpriteMaterial({
         map: createBubbleSpriteTexture(
           opts.promptText ||
-            (targetZone === 'nightmarket' ? '按 E / 走入前往【夜市練習區】' : '按 E / 走入回到【學習區】'),
+            (targetZone === 'nightmarket'
+              ? '按 E / 走入前往【夜市練習區】'
+              : targetZone === 'reunion'
+                ? '按 E / 走入前往【過年圍爐】'
+                : '按 E / 走入回到【學習區】'),
           'prompt'
         ),
         transparent: true,
@@ -165,6 +170,7 @@ export class World3D {
     );
     sprite.position.set(0, 5.25, 0);
     sprite.scale.set(4.4, 0.92, 1);
+    sprite.renderOrder = 20; // 同攤位氣泡：不能被半透明的河面蓋住
     sprite.visible = false;
     arch.add(sprite);
 
@@ -174,7 +180,13 @@ export class World3D {
       x,
       z: z + 0.9,
       targetZone,
-      fabLabel: opts.fabLabel || (targetZone === 'nightmarket' ? '進入夜市練習區 (E)' : '返回九份學堂 (E)'),
+      fabLabel:
+        opts.fabLabel ||
+        (targetZone === 'nightmarket'
+          ? '進入夜市練習區 (E)'
+          : targetZone === 'reunion'
+            ? '前往過年圍爐 (E)'
+            : '返回九份學堂 (E)'),
       ring: portalRing,
       sprite,
       colliders: [
@@ -337,7 +349,7 @@ export class World3D {
     this._buildLanternString(g, 3.8, -7.2, -10.5, 10.5, 9);
 
     const portal = this._buildArchwayPortal(g, '前往夜市 ➔', '#1e3a8a', 0, -9.2, 'nightmarket', 'To the Night Market');
-    this.portals.learning = portal;
+    this.portals.learning.push(portal);
     colliders.push(...portal.colliders);
 
     LEARNING_STATIONS.forEach((cfg, idx) => {
@@ -388,13 +400,15 @@ export class World3D {
     this._placeProp(g, '/assets3d/holiday/bench.glb', -11.4, -10.8, 0.95, 0, colliders, 0.8);
     this._placeProp(g, '/assets3d/town/cart.glb', 11.4, -10.6, 1.65, -0.4, colliders, 0.95);
 
-    this._buildLanternString(g, 4.1, -11.4, -17, -3.2, 6);
-    this._buildLanternString(g, 4.1, -11.4, 3.2, 17, 6);
+    this._buildLanternString(g, 4.1, -11.4, -17, -8.0, 4);
+    this._buildLanternString(g, 4.1, -11.4, 8.0, 17, 4);
     this._buildLanternString(g, 4.1, 8.2, -16, 16, 12);
 
-    const portal = this._buildArchwayPortal(g, '夜市（回學堂）', '#a8241d', 0, -12.4, 'learning', 'Back to Jiufen');
-    this.portals.nightmarket = portal;
-    colliders.push(...portal.colliders);
+    // 後牆兩扇門：左＝回九份學堂、右＝前往過年圍爐
+    const jiufenDoor = this._buildArchwayPortal(g, '回九份學堂', '#1e3a8a', -4.3, -12.4, 'learning', 'Back to Jiufen');
+    const reunionDoor = this._buildArchwayPortal(g, '過年圍爐 ➔', '#a8241d', 4.3, -12.4, 'reunion', 'Lunar New Year Reunion');
+    this.portals.nightmarket.push(jiufenDoor, reunionDoor);
+    colliders.push(...jiufenDoor.colliders, ...reunionDoor.colliders);
 
     NIGHT_MARKET_STALLS.forEach((cfg, idx) => {
       const stall = new Stall3D(cfg, idx);
@@ -536,7 +550,7 @@ export class World3D {
       promptText: '按 E / 走入回到【夜市】',
       fabLabel: '返回夜市 (E)',
     });
-    this.portals.reunion = portal;
+    this.portals.reunion.push(portal);
     colliders.push(...portal.colliders);
 
     // 親戚們
@@ -572,8 +586,8 @@ export class World3D {
     return this.spawnByZone[zoneId];
   }
 
-  getPortal(zoneId) {
-    return this.portals[zoneId];
+  getPortals(zoneId) {
+    return this.portals[zoneId] || [];
   }
 
   update(dt, activeZone, playerPos) {
@@ -599,14 +613,24 @@ export class World3D {
       });
     }
 
-    const portal = this.portals[activeZone];
-    let nearPortal = false;
-    if (portal && playerPos) {
-      const dist = Math.hypot(playerPos.x - portal.x, playerPos.z - portal.z);
-      nearPortal = dist < 2.2;
-      portal.sprite.visible = nearPortal;
-      portal.ring.material.opacity = nearPortal ? 0.98 : 0.6 + Math.sin(this.time * 3) * 0.15;
+    // 目前區域有多扇門：回傳最近且在範圍內的那一扇（沒有就是 null），只有它會顯示「按 E」提示
+    let nearPortal = null;
+    let nearDist = 2.2;
+    const portals = this.getPortals(activeZone);
+    if (playerPos) {
+      portals.forEach((portal) => {
+        const dist = Math.hypot(playerPos.x - portal.x, playerPos.z - portal.z);
+        if (dist < nearDist) {
+          nearDist = dist;
+          nearPortal = portal;
+        }
+      });
     }
+    portals.forEach((portal) => {
+      const isNear = portal === nearPortal;
+      portal.sprite.visible = isNear;
+      portal.ring.material.opacity = isNear ? 0.98 : 0.6 + Math.sin(this.time * 3) * 0.15;
+    });
 
     return nearPortal;
   }

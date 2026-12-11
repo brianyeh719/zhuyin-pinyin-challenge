@@ -2105,3 +2105,274 @@ button {
   line-height: 1.5;
   color: var(--text-secondary);
 }
+
+/* ==========================================================================
+   過年圍爐 — 緊湊版面（覆蓋上面較早的 .reunion-* 設定）
+   目標：寬螢幕左右並排（左：題目＋字格＋回饋；右：鍵盤），整個視窗不需要上下捲動；
+   窄螢幕才上下堆疊，並縮小鍵盤。
+   ========================================================================== */
+.reunion-card {
+  width: min(1060px, 96vw);
+  max-height: calc(100dvh - 24px);
+  padding: 16px 20px;
+  gap: 12px;
+}
+
+.reunion-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.reunion-title {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  min-width: 0;
+}
+
+.reunion-title h2 {
+  font-size: 20px;
+}
+
+.reunion-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr);
+  gap: 14px;
+  align-items: start;
+}
+
+.reunion-main,
+.reunion-side {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+.reunion-prompt {
+  padding: 12px 14px;
+  gap: 10px;
+}
+
+.reunion-prompt .word-chars {
+  font-size: 30px;
+}
+
+.reunion-prompt .prompt-tools {
+  flex-direction: row;
+  flex-wrap: wrap;
+}
+
+.reunion-sentence {
+  margin-top: 6px;
+  font-size: 13px;
+}
+
+.reunion-write-row {
+  display: flex;
+  align-items: center;
+}
+
+.reunion-slots {
+  justify-content: flex-start;
+  gap: 8px;
+}
+
+.reunion-slots .slot-box {
+  width: 78px;
+  height: 64px;
+}
+
+.reunion-slots .slot-val {
+  font-size: 20px;
+}
+
+.reunion-input {
+  height: 42px;
+  font-size: 18px;
+}
+
+.reunion-keypad {
+  gap: 6px;
+  padding: 8px;
+}
+
+.reunion-key-group .col-title {
+  margin-bottom: 4px;
+  font-size: 11px;
+}
+
+.reunion-key-grid {
+  grid-template-columns: repeat(auto-fill, minmax(38px, 1fr));
+  gap: 5px;
+}
+
+.reunion-key-grid.is-tones {
+  grid-template-columns: repeat(auto-fill, minmax(70px, 1fr));
+}
+
+.reunion-key {
+  height: 38px;
+  font-size: 18px;
+}
+
+.reunion-key small {
+  font-size: 10px;
+}
+
+.reunion-card .feedback-banner {
+  padding: 8px 12px;
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.reunion-card .feedback-banner strong {
+  margin-bottom: 2px;
+}
+
+.reunion-card .feedback-banner p {
+  margin: 0;
+}
+
+.reunion-cards {
+  margin-top: 6px;
+  gap: 8px;
+  justify-content: flex-start;
+}
+
+.reunion-cards .char-detail-card {
+  width: 72px;
+  padding: 6px 4px;
+  gap: 1px;
+}
+
+.reunion-practice-note {
+  margin-top: 4px;
+  font-size: 12px;
+  font-weight: 600;
+  opacity: 0.8;
+}
+
+.reunion-card .quiz-footer {
+  padding-top: 0;
+}
+
+.reunion-card .quiz-footer .primary-btn,
+.reunion-card .quiz-footer .secondary-btn {
+  height: 38px;
+}
+
+/* 窄螢幕：上下堆疊、鍵盤更小 */
+@media (max-width: 860px) {
+  .modal-backdrop:has(.reunion-card) {
+    padding: 8px;
+  }
+
+  .reunion-card {
+    padding: 12px 14px;
+    gap: 8px;
+  }
+
+  .reunion-body {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
+
+  .reunion-main {
+    gap: 8px;
+  }
+
+  .reunion-prompt {
+    padding: 8px 12px;
+  }
+
+  .reunion-prompt .word-chars {
+    font-size: 26px;
+  }
+
+  .reunion-slots .slot-box {
+    width: 64px;
+    height: 54px;
+  }
+
+  .reunion-slots .slot-val {
+    font-size: 18px;
+  }
+
+  .reunion-key-grid {
+    grid-template-columns: repeat(auto-fill, minmax(32px, 1fr));
+    gap: 4px;
+  }
+
+  .reunion-key-grid.is-tones {
+    grid-template-columns: repeat(auto-fill, minmax(58px, 1fr));
+  }
+
+  .reunion-key {
+    height: 34px;
+    font-size: 16px;
+  }
+}
+
+/* 手機：虛擬鍵盤已經夠用，字格就是目前輸入的顯示處，隱藏文字輸入列省下一整排高度（實體鍵盤仍可直接打字） */
+@media (max-width: 860px) and (pointer: coarse) {
+  .reunion-input-row {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    opacity: 0;
+    pointer-events: none;
+  }
+}
+
+/* 夜市攤位：聲母＋介母＋韻母＋聲調 四格，與三欄積木（ㄧㄨㄩ 獨立成「介母」一欄） */
+.assembly-slots.is-four {
+  gap: 6px;
+}
+
+.assembly-slots.is-four .slot-box {
+  width: 72px;
+  height: 70px;
+}
+
+.choices-grid-three {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+}
+
+.zhuyin-tile.is-none {
+  grid-column: 1 / -1;
+  height: 38px;
+  font-size: 16px;
+  color: var(--text-muted);
+}
+
+.zhuyin-tile.is-none.selected {
+  color: inherit;
+}
+
+@media (max-width: 680px) {
+  .choices-grid-three {
+    gap: 6px;
+  }
+  .choices-grid-three .choice-column {
+    padding: 8px 6px;
+  }
+  .choices-grid-three .tile-grid {
+    grid-template-columns: 1fr;
+    gap: 6px;
+  }
+  .choices-grid-three .zhuyin-tile {
+    height: 46px;
+    font-size: 20px;
+  }
+  .assembly-slots.is-four .slot-box {
+    width: 62px;
+    height: 64px;
+  }
+}

@@ -1,4 +1,4 @@
-import { ZHUYIN_INITIALS, ZHUYIN_FINALS } from '../data/zhuyinData.js';
+import { ZHUYIN_INITIALS, ZHUYIN_MEDIALS, ZHUYIN_FINALS_WITHOUT_MEDIALS } from '../data/zhuyinData.js';
 import { RELATIVES, REUNION_ALL_CLEAR_BONUS } from '../data/reunionData.js';
 import { soundEngine } from '../audio/soundEngine.js';
 import { icon } from './icons.js';
@@ -81,6 +81,7 @@ export class ReunionUI {
     this.showText = false;
     this.attempts = 0;
     this.solved = false;
+    this.scoredThisOpen = false; // 這次開啟視窗是否已計分（同一次圍爐對話內再練習不重複加分）
     this.current = null;
 
     const saved = this._load();
@@ -128,6 +129,7 @@ export class ReunionUI {
     this.current = cfg;
     this.attempts = 0;
     this.solved = false;
+    this.scoredThisOpen = false;
     this.showText = false;
     this.cells = Array(cfg.zhuyin.split(' ').length).fill('');
     this.active = 0;
@@ -135,61 +137,66 @@ export class ReunionUI {
     const isCleared = this.cleared.has(cfg.id);
     const count = cfg.zhuyin.split(' ').length;
 
+    // 版面：標題列 ／ 左欄（題目、寫法切換、字格、輸入、回饋）＋右欄（注音／拼音鍵盤）／ 底部按鈕
+    // 寬螢幕左右並排，整個視窗不必上下捲動；窄螢幕才改成上下堆疊（鍵盤縮小）。
     const html = `
       <div class="quiz-card reunion-card" role="dialog" aria-modal="true" aria-labelledby="modal-title">
-        <div class="quiz-header">
-          <div class="header-title-group">
+        <div class="reunion-top">
+          <div class="reunion-title">
+            <h2 id="modal-title">${esc(cfg.name)}說話了</h2>
             <div class="header-eyebrow">
               <span>過年圍爐</span>
               <span class="tabular-count">${this.cleared.size}/${RELATIVES.length} 位已回話</span>
               ${isCleared ? `<span class="badge-cleared">${icon('check')} 已完成</span>` : ''}
             </div>
-            <h2 id="modal-title">${esc(cfg.name)}說話了</h2>
-            <p class="sub-focus">仔細聽，寫出關鍵字的注音或拼音（共 ${count} 個字）</p>
           </div>
           <button class="icon-close-btn" id="btn-close-modal" aria-label="關閉">${icon('close')}</button>
         </div>
 
-        <div class="toolbar-row">
-          <div class="segmented-tabs" role="tablist">
-            <button class="seg-tab ${this.mode === 'zhuyin' ? 'active' : ''}" data-mode="zhuyin" role="tab">寫注音</button>
-            <button class="seg-tab ${this.mode === 'pinyin' ? 'active' : ''}" data-mode="pinyin" role="tab">寫拼音</button>
-          </div>
-        </div>
-
-        <div class="prompt-surface reunion-prompt">
-          <div class="word-display">
-            <div class="reunion-caption">關鍵字</div>
-            <div class="word-chars"><span class="highlight-char">${esc(cfg.keyword)}</span></div>
-            <div class="pinyin-row reunion-sentence hidden-hint" id="reunion-sentence">
-              <span>${esc(cfg.name)}：「${this._sentenceHtml(cfg)}」</span>
+        <div class="reunion-body">
+          <div class="reunion-main">
+            <div class="prompt-surface reunion-prompt">
+              <div class="word-display">
+                <div class="reunion-caption">仔細聽，寫出關鍵字（共 ${count} 個字）</div>
+                <div class="word-chars"><span class="highlight-char">${esc(cfg.keyword)}</span></div>
+                <div class="pinyin-row reunion-sentence hidden-hint" id="reunion-sentence">
+                  <span>${esc(cfg.name)}：「${this._sentenceHtml(cfg)}」</span>
+                </div>
+              </div>
+              <div class="prompt-tools">
+                <button class="secondary-pill" id="btn-reunion-speak">
+                  ${icon('volumeOn')}
+                  <span>再聽一次</span>
+                </button>
+                <button class="secondary-pill muted" id="btn-reunion-toggle-text">
+                  ${icon('eye')}
+                  <span>顯示文字</span>
+                </button>
+              </div>
             </div>
+
+            <div class="reunion-write-row">
+              <div class="segmented-tabs" role="tablist">
+                <button class="seg-tab ${this.mode === 'zhuyin' ? 'active' : ''}" data-mode="zhuyin" role="tab">寫注音</button>
+                <button class="seg-tab ${this.mode === 'pinyin' ? 'active' : ''}" data-mode="pinyin" role="tab">寫拼音</button>
+              </div>
+            </div>
+
+            <div class="assembly-slots reunion-slots" id="reunion-slots"></div>
+
+            <div class="reunion-input-row">
+              <span class="reunion-input-label" id="reunion-input-label"></span>
+              <input class="reunion-input" id="reunion-input" type="text" autocomplete="off" autocapitalize="off"
+                spellcheck="false" inputmode="none" aria-label="輸入目前這一格的注音或拼音" />
+            </div>
+
+            <div id="reunion-feedback" class="feedback-banner hidden" role="status"></div>
           </div>
-          <div class="prompt-tools">
-            <button class="secondary-pill" id="btn-reunion-speak">
-              ${icon('volumeOn')}
-              <span>再聽一次</span>
-            </button>
-            <button class="secondary-pill muted" id="btn-reunion-toggle-text">
-              ${icon('eye')}
-              <span>顯示文字</span>
-            </button>
+
+          <div class="reunion-side">
+            <div class="reunion-keypad" id="reunion-keypad"></div>
           </div>
         </div>
-
-        <div class="assembly-section">
-          <div class="assembly-slots reunion-slots" id="reunion-slots"></div>
-        </div>
-
-        <div class="reunion-input-row">
-          <span class="reunion-input-label" id="reunion-input-label"></span>
-          <input class="reunion-input" id="reunion-input" type="text" autocomplete="off" autocapitalize="off"
-            spellcheck="false" inputmode="none" aria-label="輸入目前這一格的注音或拼音" />
-        </div>
-
-        <div class="reunion-keypad" id="reunion-keypad"></div>
-
-        <div id="reunion-feedback" class="feedback-banner hidden" role="status"></div>
 
         <div class="quiz-footer">
           <button class="secondary-btn" id="btn-reunion-clear">重寫</button>
@@ -202,8 +209,15 @@ export class ReunionUI {
     this._renderModeUi();
     this._bindEvents();
     soundEngine.speak(cfg.sentence, 0.85);
-    const input = document.getElementById('reunion-input');
-    if (input) input.focus({ preventScroll: true });
+    // 延後到按鍵事件結束後才聚焦並清空，避免「按 E 開啟」的那個 e 被打進輸入框
+    setTimeout(() => {
+      const input = document.getElementById('reunion-input');
+      if (!input || this.solved) return;
+      input.value = '';
+      this.cells = this.cells.map(() => '');
+      this._renderSlots();
+      input.focus({ preventScroll: true });
+    }, 0);
   }
 
   _sentenceHtml(cfg) {
@@ -235,11 +249,15 @@ export class ReunionUI {
           <div class="reunion-key-grid">${ZHUYIN_INITIALS.map((z) => key(z.zhuyin)).join('')}</div>
         </div>
         <div class="reunion-key-group">
-          <div class="col-title">韻母</div>
-          <div class="reunion-key-grid">${ZHUYIN_FINALS.map((z) => key(z.zhuyin)).join('')}</div>
+          <div class="col-title">介母 <span class="col-hint">ㄧ ㄨ ㄩ 放在聲母和韻母中間，也能單獨成音</span></div>
+          <div class="reunion-key-grid">${ZHUYIN_MEDIALS.map((z) => key(z.zhuyin)).join('')}</div>
         </div>
         <div class="reunion-key-group">
-          <div class="col-title">聲調（一聲不用標，按「空格」換下一個字）</div>
+          <div class="col-title">韻母</div>
+          <div class="reunion-key-grid">${ZHUYIN_FINALS_WITHOUT_MEDIALS.map((z) => key(z.zhuyin)).join('')}</div>
+        </div>
+        <div class="reunion-key-group">
+          <div class="col-title">聲調（一聲免標，「空格」換下一字）</div>
           <div class="reunion-key-grid is-tones">
             ${ZHUYIN_TONE_KEYS.map((t) => key(t.k, `${t.k}<small>${t.l}</small>`, 'is-tone')).join('')}
             ${actions}
@@ -255,7 +273,7 @@ export class ReunionUI {
         </div>
       </div>
       <div class="reunion-key-group">
-        <div class="col-title">聲調（按下去會自動換下一個字）</div>
+        <div class="col-title">聲調（按下去自動換下一字）</div>
         <div class="reunion-key-grid is-tones">
           ${[1, 2, 3, 4].map((n) => key(String(n), `${['ˉ', 'ˊ', 'ˇ', 'ˋ'][n - 1]}<small>${['一', '二', '三', '四'][n - 1]}聲 ${n}</small>`, 'is-tone')).join('')}
           ${actions}
@@ -326,14 +344,14 @@ export class ReunionUI {
 
     document.querySelectorAll('.segmented-tabs .seg-tab[data-mode]').forEach((btn) => {
       btn.onclick = () => {
-        if (this.solved || btn.dataset.mode === this.mode) return;
+        if (btn.dataset.mode === this.mode) return;
         soundEngine.playClick();
         this.mode = btn.dataset.mode;
         document.querySelectorAll('.segmented-tabs .seg-tab[data-mode]').forEach((b) => {
           b.classList.toggle('active', b.dataset.mode === this.mode);
         });
-        fb.classList.add('hidden');
-        this._renderModeUi();
+        // 無論答對與否都能切換：切換等於重新開始一輪（已答對過也可以換另一種寫法再練習）
+        this._startNewRound();
       };
     });
 
@@ -384,16 +402,38 @@ export class ReunionUI {
       }
     });
 
+    // 「重寫」：答對前是清空字格；答對後變成「再練習一次」，重新開始一輪
     document.getElementById('btn-reunion-clear').onclick = () => {
       soundEngine.playClick();
-      this.cells = this.cells.map(() => '');
-      this.active = 0;
-      fb.classList.add('hidden');
-      this._renderSlots();
-      input.focus({ preventScroll: true });
+      this._startNewRound();
     };
 
-    document.getElementById('btn-reunion-submit').onclick = () => this._submit();
+    // 答對後這顆鈕變成「繼續圍爐」（關閉視窗）
+    document.getElementById('btn-reunion-submit').onclick = () => {
+      if (this.solved) {
+        soundEngine.playClick();
+        this.quizUI.closeModal();
+      } else {
+        this._submit();
+      }
+    };
+  }
+
+  /** 開始新的一輪：清空字格、恢復鍵盤與輸入框、隱藏回饋（答對後也能重寫、換寫法再練習） */
+  _startNewRound() {
+    this.solved = false;
+    this.attempts = 0;
+    document.getElementById('reunion-feedback').classList.add('hidden');
+    document.getElementById('reunion-input').disabled = false;
+    this._renderModeUi(); // 重畫鍵盤（解除停用）與字格
+    this._syncFooter();
+    document.getElementById('reunion-input').focus({ preventScroll: true });
+  }
+
+  /** 底部按鈕文字隨狀態變化 */
+  _syncFooter() {
+    document.getElementById('btn-reunion-clear').textContent = this.solved ? '再練習一次' : '重寫';
+    document.getElementById('btn-reunion-submit').textContent = this.solved ? '繼續圍爐' : '確認答案';
   }
 
   /* ---------- 判分 ---------- */
@@ -425,7 +465,7 @@ export class ReunionUI {
   _onWrong(cfg, expected, wrong, fb) {
     this.attempts += 1;
     soundEngine.playWrong();
-    this.quizUI.breakStreak();
+    if (!this.scoredThisOpen) this.quizUI.breakStreak(); // 已答對後的再練習不影響連勝
     this._renderSlots(wrong);
 
     const list = [...wrong].map((i) => i + 1).join('、');
@@ -442,23 +482,32 @@ export class ReunionUI {
     this.solved = true;
     soundEngine.playCorrect();
 
-    const firstClear = !this.cleared.has(cfg.id);
-    this.cleared.add(cfg.id);
-    const streakAfter = this.quizUI.state.streak + 1;
-    const gained = firstClear ? 100 + streakAfter * 10 : 25;
-    this.quizUI.awardScore(gained);
-
-    // 全部通關：只給一次額外獎勵
+    // 計分與慶祝動作只在這次對話的第一次答對時發生；之後換寫法／重寫再練習不重複加分
     let bonusNote = '';
-    if (this.cleared.size === RELATIVES.length && !this.bonusGiven) {
-      this.bonusGiven = true;
-      this.quizUI.awardScore(REUNION_ALL_CLEAR_BONUS, false);
-      bonusNote = `<p class="action-toast">全家人都回應到了！團圓大獎 +${REUNION_ALL_CLEAR_BONUS} 積分</p>`;
-    }
-    this._save();
+    let practiceNote = '';
+    if (!this.scoredThisOpen) {
+      this.scoredThisOpen = true;
+      const firstClear = !this.cleared.has(cfg.id);
+      this.cleared.add(cfg.id);
+      const streakAfter = this.quizUI.state.streak + 1;
+      const gained = firstClear ? 100 + streakAfter * 10 : 25;
+      this.quizUI.awardScore(gained);
 
-    if (this.quizUI.callbacks.onTriggerStallAction) {
-      this.quizUI.callbacks.onTriggerStallAction(cfg.id, `答對了！「${cfg.keyword}」`, true);
+      // 全部通關：只給一次額外獎勵
+      if (this.cleared.size === RELATIVES.length && !this.bonusGiven) {
+        this.bonusGiven = true;
+        this.quizUI.awardScore(REUNION_ALL_CLEAR_BONUS, false);
+        bonusNote = `<p class="action-toast">全家人都回應到了！團圓大獎 +${REUNION_ALL_CLEAR_BONUS} 積分</p>`;
+      }
+      this._save();
+      const counter = document.querySelector('.reunion-title .tabular-count');
+      if (counter) counter.textContent = `${this.cleared.size}/${RELATIVES.length} 位已回話`;
+
+      if (this.quizUI.callbacks.onTriggerStallAction) {
+        this.quizUI.callbacks.onTriggerStallAction(cfg.id, `答對了！「${cfg.keyword}」`, true);
+      }
+    } else {
+      practiceNote = '<p class="reunion-practice-note">再練習不重複計分</p>';
     }
 
     // 成功後：逐字讀音卡（點一下聽單字）＋兩種寫法對照
@@ -481,7 +530,7 @@ export class ReunionUI {
     fb.innerHTML = `
       <strong>寫對了 · ${esc(cfg.keyword)}（${esc(cfg.zhuyin)} / ${esc(cfg.pinyin)}）</strong>
       <div class="char-cards-row reunion-cards">${cards}</div>
-      ${bonusNote}
+      ${bonusNote}${practiceNote}
     `;
     fb.querySelectorAll('.char-detail-card').forEach((btn) => {
       btn.onclick = () => soundEngine.speak(btn.dataset.speak);
@@ -491,13 +540,7 @@ export class ReunionUI {
     document.getElementById('reunion-input').disabled = true;
     this._renderSlots();
 
-    const submitBtn = document.getElementById('btn-reunion-submit');
-    submitBtn.textContent = '繼續圍爐';
-    submitBtn.onclick = () => {
-      soundEngine.playClick();
-      this.quizUI.closeModal();
-    };
-    document.getElementById('btn-reunion-clear').disabled = true;
+    this._syncFooter();
   }
 
   /* ---------- 聊天紀錄：話家常 ---------- */

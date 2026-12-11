@@ -244,6 +244,8 @@ export class Stall3D {
     );
     this.bubbleSprite.position.set(0, 4.85, 0.4);
     this.bubbleSprite.scale.set(4.1, 0.9, 1);
+    // 氣泡不做深度測試，所以一定要最後畫；否則會被 renderOrder 較大的半透明物件（河面 1~3）蓋住
+    this.bubbleSprite.renderOrder = 20;
     this.bubbleSprite.visible = false;
     this.group.add(this.bubbleSprite);
 

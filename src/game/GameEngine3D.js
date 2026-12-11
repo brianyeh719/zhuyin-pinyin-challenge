@@ -119,6 +119,8 @@ export class GameEngine3D {
       this.keys.add(key);
 
       if (key === 'e' || key === ' ' || key === 'enter') {
+        // 按 E 會同步開啟視窗並讓輸入框取得焦點；不擋掉的話，這次按鍵的字元會被打進新的輸入框
+        if (key === 'e') e.preventDefault();
         this.interactNearest();
       }
     });
@@ -331,11 +333,9 @@ export class GameEngine3D {
 
   interactNearest() {
     if (this.nearPortal) {
-      const portal = this.world.getPortal(this.activeZone);
-      if (portal) {
-        soundEngine.playPortal();
-        this.setZone(portal.targetZone);
-      }
+      // nearPortal 是 World3D.update 回傳的「最近那扇門」物件（同一區可有多扇門）
+      soundEngine.playPortal();
+      this.setZone(this.nearPortal.targetZone);
       return;
     }
 

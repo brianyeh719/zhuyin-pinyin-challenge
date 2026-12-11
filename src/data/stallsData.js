@@ -1,7 +1,10 @@
+import { buildStallQuestionConfigs } from './stallQuestions.js';
+
 /**
  * 夜市練習區 17 個獨立攤位物件與題目資料
  * quizMode：'zhuyin' = 看拼音、點選注音積木；'pinyin' = 看注音、點選拼音積木（想換模式只要改這個欄位）
  * 每個攤位皆包含：食物／活動名稱、國語讀音、注音、考察點、雙拼拆解題目、干擾選項、外觀與動畫類型、3D 世界座標 (worldX, worldZ)
+ * 想為攤位加題目：在該攤位物件加 questions，每題寫 { word, pinyin, zhuyin, at }（at = 目標字是第幾個字，從 0 開始）。
  */
 
 export const NIGHT_MARKET_STALLS = [
@@ -32,6 +35,11 @@ export const NIGHT_MARKET_STALLS = [
     worldX: -7.5,
     worldZ: -7.5,
     iconEmoji: '🧋',
+    questions: [
+      { word: '甜度', pinyin: 'tián dù', zhuyin: 'ㄊㄧㄢˊ ㄉㄨˋ', at: 1, point: 'd + u（不送氣舌尖音＋介母）', tip: '「度」是不送氣聲母 ㄉ (d) 搭配介母 ㄨ (u)，點手搖飲說的「甜度」就是這個字，注意與送氣的 ㄊ (t) 區分；四聲。' },
+      { word: '吸管', pinyin: 'xī guǎn', zhuyin: 'ㄒㄧ ㄍㄨㄢˇ', at: 0, point: 'x + i（舌面音＋介母）', tip: '「吸」是舌面音 ㄒ (x) 搭配介母 ㄧ (i)，後面沒有另外的韻母；別與翹舌音 ㄕ (sh) 搞混。' },
+      { word: '載具', pinyin: 'zài jù', zhuyin: 'ㄗㄞˋ ㄐㄩˋ', at: 1, point: 'j + ü（舌面音＋介母 ㄩ）', tip: '「具」是 ㄐ (j) 搭配介母 ㄩ (ü)；漢語拼音裡 ü 跟 j、q、x 拼時要省略兩點，所以寫成 jù。' },
+    ],
   },
   {
     id: 'chicken',
@@ -60,6 +68,13 @@ export const NIGHT_MARKET_STALLS = [
     worldX: -8.2,
     worldZ: -1.5,
     iconEmoji: '🍗',
+    questions: [
+      { word: '切不切', pinyin: 'qiē bù qiē', zhuyin: 'ㄑㄧㄝ ㄅㄨˋ ㄑㄧㄝ', at: 1, point: 'b + u（雙唇不送氣音＋介母）', tip: '老闆問的「切不切」，中間的「不」是不送氣雙唇音 ㄅ (b) 搭配介母 ㄨ (u)，注意與送氣的 ㄆ (p) 區分。' },
+      { word: '辣度', pinyin: 'là dù', zhuyin: 'ㄌㄚˋ ㄉㄨˋ', at: 0, point: 'l + a（邊音＋單韻母）', tip: '「辣」是邊音 ㄌ (l) 搭配開口單韻母 ㄚ (a)，要與鼻音 ㄋ (n) 分清楚。' },
+      { word: '胡椒粉', pinyin: 'hú jiāo fěn', zhuyin: 'ㄏㄨˊ ㄐㄧㄠ ㄈㄣˇ', at: 0, point: 'h + u（舌根擦音＋介母）', tip: '「胡」是舌根音 ㄏ (h) 搭配介母 ㄨ (u)，與 ㄍ (g)、ㄎ (k) 同一個發音部位，但 ㄏ 是擦音。' },
+      { word: '梅粉', pinyin: 'méi fěn', zhuyin: 'ㄇㄟˊ ㄈㄣˇ', at: 0, point: 'm + ei（雙唇鼻音＋複韻母）', tip: '「梅」是雙唇鼻音 ㄇ (m) 搭配複韻母 ㄟ (ei)，別與 ㄞ (ai) 混淆。' },
+      { word: '紙袋', pinyin: 'zhǐ dài', zhuyin: 'ㄓˇ ㄉㄞˋ', at: 1, point: 'd + ai（不送氣舌尖音＋複韻母）', tip: '「袋」是 ㄉ (d) 搭配複韻母 ㄞ (ai)，與「奶」的 ㄞ 是同一個韻母；注意別唸成 ㄊ (t)。' },
+    ],
   },
   {
     id: 'stinky_tofu',
@@ -88,6 +103,13 @@ export const NIGHT_MARKET_STALLS = [
     worldX: -7.5,
     worldZ: 4.5,
     iconEmoji: '🧈',
+    questions: [
+      { word: '泡菜', pinyin: 'pào cài', zhuyin: 'ㄆㄠˋ ㄘㄞˋ', at: 0 },
+      { word: '蒜泥', pinyin: 'suàn ní', zhuyin: 'ㄙㄨㄢˋ ㄋㄧˊ', at: 1 },
+      { word: '醬油膏', pinyin: 'jiàng yóu gāo', zhuyin: 'ㄐㄧㄤˋ ㄧㄡˊ ㄍㄠ', at: 2 },
+      { word: '酥脆', pinyin: 'sū cuì', zhuyin: 'ㄙㄨ ㄘㄨㄟˋ', at: 0 },
+      { word: '內用外帶', pinyin: 'nèi yòng wài dài', zhuyin: 'ㄋㄟˋ ㄩㄥˋ ㄨㄞˋ ㄉㄞˋ', at: 0 },
+    ],
   },
   {
     id: 'corn',
@@ -116,6 +138,13 @@ export const NIGHT_MARKET_STALLS = [
     worldX: 7.5,
     worldZ: -7.5,
     iconEmoji: '🌽',
+    questions: [
+      { word: '秤重', pinyin: 'chèng zhòng', zhuyin: 'ㄔㄥˋ ㄓㄨㄥˋ', at: 0 },
+      { word: '硬一點', title: '軟一點 / 硬一點', pinyin: 'yìng yì diǎn', zhuyin: 'ㄧㄥˋ ㄧˋ ㄉㄧㄢˇ', at: 0 },
+      { word: '沙茶醬', pinyin: 'shā chá jiàng', zhuyin: 'ㄕㄚ ㄔㄚˊ ㄐㄧㄤˋ', at: 0 },
+      { word: '炭烤', pinyin: 'tàn kǎo', zhuyin: 'ㄊㄢˋ ㄎㄠˇ', at: 0 },
+      { word: '號碼牌', pinyin: 'hào mǎ pái', zhuyin: 'ㄏㄠˋ ㄇㄚˇ ㄆㄞˊ', at: 0 },
+    ],
   },
   {
     id: 'tanghulu',
@@ -144,6 +173,12 @@ export const NIGHT_MARKET_STALLS = [
     worldX: 7.0,
     worldZ: -1.5,
     iconEmoji: '🍡',
+    questions: [
+      { word: '小番茄', pinyin: 'xiǎo fān qié', zhuyin: 'ㄒㄧㄠˇ ㄈㄢ ㄑㄧㄝˊ', at: 1 },
+      { word: '草莓', pinyin: 'cǎo méi', zhuyin: 'ㄘㄠˇ ㄇㄟˊ', at: 1 },
+      { word: '蜜餞', pinyin: 'mì jiàn', zhuyin: 'ㄇㄧˋ ㄐㄧㄢˋ', at: 0 },
+      { word: '麥芽糖', pinyin: 'mài yá táng', zhuyin: 'ㄇㄞˋ ㄧㄚˊ ㄊㄤˊ', at: 1 },
+    ],
   },
   {
     id: 'claw_machine',
@@ -172,6 +207,12 @@ export const NIGHT_MARKET_STALLS = [
     worldX: 13.0,
     worldZ: -2.0,
     iconEmoji: '🧸',
+    questions: [
+      { word: '投幣', pinyin: 'tóu bì', zhuyin: 'ㄊㄡˊ ㄅㄧˋ', at: 1 },
+      { word: '保夾', pinyin: 'bǎo jiā', zhuyin: 'ㄅㄠˇ ㄐㄧㄚ', at: 0 },
+      { word: '搖桿', pinyin: 'yáo gǎn', zhuyin: 'ㄧㄠˊ ㄍㄢˇ', at: 1 },
+      { word: '出貨', pinyin: 'chū huò', zhuyin: 'ㄔㄨ ㄏㄨㄛˋ', at: 0 },
+    ],
   },
   {
     id: 'goldfish',
@@ -200,6 +241,13 @@ export const NIGHT_MARKET_STALLS = [
     worldX: 7.5,
     worldZ: 4.5,
     iconEmoji: '🐠',
+    questions: [
+      { word: '魚網', title: '魚網／紙網', pinyin: 'yú wǎng', zhuyin: 'ㄩˊ ㄨㄤˇ', at: 1 },
+      { word: '破掉', pinyin: 'pò diào', zhuyin: 'ㄆㄛˋ ㄉㄧㄠˋ', at: 0 },
+      { word: '小碗', pinyin: 'xiǎo wǎn', zhuyin: 'ㄒㄧㄠˇ ㄨㄢˇ', at: 1 },
+      { word: '一局', pinyin: 'yì jú', zhuyin: 'ㄧˋ ㄐㄩˊ', at: 1 },
+      { word: '帶回家', pinyin: 'dài huí jiā', zhuyin: 'ㄉㄞˋ ㄏㄨㄟˊ ㄐㄧㄚ', at: 0 },
+    ],
   },
   {
     id: 'pinball',
@@ -229,6 +277,12 @@ export const NIGHT_MARKET_STALLS = [
     worldX: 13.2,
     worldZ: 4.5,
     iconEmoji: '🔮',
+    questions: [
+      { word: '換代幣', pinyin: 'huàn dài bì', zhuyin: 'ㄏㄨㄢˋ ㄉㄞˋ ㄅㄧˋ', at: 2 },
+      { word: '倍率', pinyin: 'bèi lǜ', zhuyin: 'ㄅㄟˋ ㄌㄩˋ', at: 0 },
+      { word: '彩票', pinyin: 'cǎi piào', zhuyin: 'ㄘㄞˇ ㄆㄧㄠˋ', at: 0 },
+      { word: '拉霸', pinyin: 'lā bà', zhuyin: 'ㄌㄚ ㄅㄚˋ', at: 0 },
+    ],
   },
   {
     id: 'dachang',
@@ -257,6 +311,11 @@ export const NIGHT_MARKET_STALLS = [
     worldX: -14.8,
     worldZ: -7.5,
     iconEmoji: '🌭',
+    questions: [
+      { word: '糯米腸', pinyin: 'nuò mǐ cháng', zhuyin: 'ㄋㄨㄛˋ ㄇㄧˇ ㄔㄤˊ', at: 1 },
+      { word: '蒜頭', pinyin: 'suàn tóu', zhuyin: 'ㄙㄨㄢˋ ㄊㄡˊ', at: 1 },
+      { word: '酸菜', pinyin: 'suān cài', zhuyin: 'ㄙㄨㄢ ㄘㄞˋ', at: 1 },
+    ],
   },
   {
     id: 'luwei',
@@ -285,6 +344,11 @@ export const NIGHT_MARKET_STALLS = [
     worldX: -14.8,
     worldZ: -1.5,
     iconEmoji: '🍢',
+    questions: [
+      { word: '籃子', pinyin: 'lán zi', zhuyin: 'ㄌㄢˊ ㄗ˙', at: 0 },
+      { word: '王子麵', pinyin: 'wáng zǐ miàn', zhuyin: 'ㄨㄤˊ ㄗˇ ㄇㄧㄢˋ', at: 0 },
+      { word: '滷汁', pinyin: 'lǔ zhī', zhuyin: 'ㄌㄨˇ ㄓ', at: 0 },
+    ],
   },
   {
     id: 'pork_ribs',
@@ -313,6 +377,13 @@ export const NIGHT_MARKET_STALLS = [
     worldX: -14.8,
     worldZ: 4.5,
     iconEmoji: '🍖',
+    questions: [
+      { word: '大份', pinyin: 'dà fèn', zhuyin: 'ㄉㄚˋ ㄈㄣˋ', at: 1 },
+      { word: '無骨', pinyin: 'wú gǔ', zhuyin: 'ㄨˊ ㄍㄨˇ', at: 1 },
+      { word: '九層塔', pinyin: 'jiǔ céng tǎ', zhuyin: 'ㄐㄧㄡˇ ㄘㄥˊ ㄊㄚˇ', at: 1 },
+      { word: '竹籤', pinyin: 'zhú qiān', zhuyin: 'ㄓㄨˊ ㄑㄧㄢ', at: 0 },
+      { word: '現炸', pinyin: 'xiàn zhà', zhuyin: 'ㄒㄧㄢˋ ㄓㄚˋ', at: 1 },
+    ],
   },
   {
     id: 'meatball',
@@ -341,6 +412,11 @@ export const NIGHT_MARKET_STALLS = [
     worldX: -14.5,
     worldZ: 11.2,
     iconEmoji: '🥟',
+    questions: [
+      { word: '蒸的', pinyin: 'zhēng de', zhuyin: 'ㄓㄥ ㄉㄜ˙', at: 0 },
+      { word: '甜辣醬', pinyin: 'tián là jiàng', zhuyin: 'ㄊㄧㄢˊ ㄌㄚˋ ㄐㄧㄤˋ', at: 1 },
+      { word: '四神湯', pinyin: 'sì shén tāng', zhuyin: 'ㄙˋ ㄕㄣˊ ㄊㄤ', at: 1 },
+    ],
   },
   {
     id: 'fish_ball',
@@ -369,6 +445,10 @@ export const NIGHT_MARKET_STALLS = [
     worldX: -8.7,
     worldZ: 11.2,
     iconEmoji: '🍢',
+    questions: [
+      { word: '原味', pinyin: 'yuán wèi', zhuyin: 'ㄩㄢˊ ㄨㄟˋ', at: 0 },
+      { word: '麻辣', pinyin: 'má là', zhuyin: 'ㄇㄚˊ ㄌㄚˋ', at: 0 },
+    ],
   },
   {
     id: 'guava',
@@ -397,6 +477,12 @@ export const NIGHT_MARKET_STALLS = [
     worldX: -2.9,
     worldZ: 11.2,
     iconEmoji: '🍐',
+    questions: [
+      { word: '甘草粉', pinyin: 'gān cǎo fěn', zhuyin: 'ㄍㄢ ㄘㄠˇ ㄈㄣˇ', at: 0 },
+      { word: '去籽', pinyin: 'qù zǐ', zhuyin: 'ㄑㄩˋ ㄗˇ', at: 0 },
+      { word: '醃漬', pinyin: 'yān zì', zhuyin: 'ㄧㄢ ㄗˋ', at: 0 },
+      { word: '一包', pinyin: 'yì bāo', zhuyin: 'ㄧˋ ㄅㄠ', at: 1 },
+    ],
   },
   {
     id: 'fried_squid',
@@ -425,6 +511,12 @@ export const NIGHT_MARKET_STALLS = [
     worldX: 2.9,
     worldZ: 11.2,
     iconEmoji: '🦑',
+    questions: [
+      { word: '整隻', pinyin: 'zhěng zhī', zhuyin: 'ㄓㄥˇ ㄓ', at: 0 },
+      { word: '蒜味', pinyin: 'suàn wèi', zhuyin: 'ㄙㄨㄢˋ ㄨㄟˋ', at: 1 },
+      { word: '泰式酸辣', pinyin: 'tài shì suān là', zhuyin: 'ㄊㄞˋ ㄕˋ ㄙㄨㄢ ㄌㄚˋ', at: 0 },
+      { word: '椒鹽', pinyin: 'jiāo yán', zhuyin: 'ㄐㄧㄠ ㄧㄢˊ', at: 1 },
+    ],
   },
   {
     id: 'duck_head',
@@ -453,6 +545,11 @@ export const NIGHT_MARKET_STALLS = [
     worldX: 8.7,
     worldZ: 11.2,
     iconEmoji: '🦆',
+    questions: [
+      { word: '鴨脖子', pinyin: 'yā bó zi', zhuyin: 'ㄧㄚ ㄅㄛˊ ㄗ˙', at: 1 },
+      { word: '百頁豆腐', pinyin: 'bǎi yè dòu fǔ', zhuyin: 'ㄅㄞˇ ㄧㄝˋ ㄉㄡˋ ㄈㄨˇ', at: 0 },
+      { word: '先滷後炸', pinyin: 'xiān lǔ hòu zhà', zhuyin: 'ㄒㄧㄢ ㄌㄨˇ ㄏㄡˋ ㄓㄚˋ', at: 2 },
+    ],
   },
   {
     id: 'mochi',
@@ -481,6 +578,13 @@ export const NIGHT_MARKET_STALLS = [
     worldX: 14.5,
     worldZ: 11.2,
     iconEmoji: '🍡',
+    questions: [
+      { word: '煉乳', pinyin: 'liàn rǔ', zhuyin: 'ㄌㄧㄢˋ ㄖㄨˇ', at: 1 },
+      { word: '花生粉', pinyin: 'huā shēng fěn', zhuyin: 'ㄏㄨㄚ ㄕㄥ ㄈㄣˇ', at: 1 },
+      { word: '芝麻', pinyin: 'zhī má', zhuyin: 'ㄓ ㄇㄚˊ', at: 1 },
+      { word: '巧克力', pinyin: 'qiǎo kè lì', zhuyin: 'ㄑㄧㄠˇ ㄎㄜˋ ㄌㄧˋ', at: 2 },
+      { word: '海苔', pinyin: 'hǎi tái', zhuyin: 'ㄏㄞˇ ㄊㄞˊ', at: 1 },
+    ],
   },
 ];
 
@@ -528,3 +632,12 @@ export const LEARNING_STATIONS = [
     iconEmoji: '🧩',
   },
 ];
+
+/**
+ * 取得某個攤位的所有題目（依序排列的完整設定物件）。
+ * 第一題一定是攤位本身（攤名）的原本題目；之後依各攤位 questions 的順序。
+ * 展開規則（注音自動拆成聲母／介母／韻母／聲調、自動產生選項與說明）見 stallQuestions.js。
+ */
+export function getStallQuestionConfigs(stall) {
+  return buildStallQuestionConfigs(stall);
+}

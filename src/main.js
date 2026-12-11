@@ -92,8 +92,7 @@ engine = new GameEngine3D(container, {
   onProximityChange: (nearestStall, nearPortal) => {
     if (nearPortal) {
       interactFab.classList.remove('hidden');
-      const portal = engine.world.getPortal(engine.activeZone);
-      interactFabLabel.textContent = portal ? portal.fabLabel : '切換區域 (E)';
+      interactFabLabel.textContent = nearPortal.fabLabel || '切換區域 (E)';
     } else if (nearestStall) {
       interactFab.classList.remove('hidden');
       interactFabLabel.textContent = `開啟 ${nearestStall.name} (E)`;

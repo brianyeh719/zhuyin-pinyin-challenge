@@ -6,7 +6,7 @@ import {
   ALL_ZHUYIN_SYMBOLS,
   TONE_MARKS,
 } from '../data/zhuyinData.js';
-import { NIGHT_MARKET_STALLS } from '../data/stallsData.js';
+import { NIGHT_MARKET_STALLS, getStallQuestionConfigs } from '../data/stallsData.js';
 import { lookupSyllable } from '../data/syllableData.js';
 import { renderGoldNugget, renderGoldNuggetDefs } from './goldNuggets.js';
 import { soundEngine } from '../audio/soundEngine.js';
@@ -28,8 +28,10 @@ export class QuizUI {
 
     this.currentStall = null;
     this.selectedInitial = null;
+    this.selectedMedial = null;
     this.selectedFinal = null;
     this.showPinyinHint = true;
+    this._stallQuestionIdx = {}; // 每個攤位目前進行到第幾題（依序出題，本次遊玩期間記住）
 
     this.goldMode = 'zhuyin_to_pinyin';
     this.currentGoldItem = null;
@@ -159,10 +161,23 @@ export class QuizUI {
   /* ============================================================
      1. 夜市攤位挑戰視窗
      ============================================================ */
-  openStallChallenge(stallConfig) {
+  /**
+   * 依序出題：每個攤位從第 1 題（攤名）開始，答對後才換下一題；最後一題答對後回到第 1 題。
+   */
+  _pickStallQuestion(baseStall) {
+    const all = getStallQuestionConfigs(baseStall);
+    const idx = (this._stallQuestionIdx[baseStall.id] || 0) % all.length;
+    return all[idx];
+  }
+
+  openStallChallenge(baseStall) {
+    const stallConfig = this._pickStallQuestion(baseStall);
+    const word = stallConfig.word || stallConfig.name; // 這一題顯示的詞語（例如「甜度」）
+    const hasMultiQuestions = stallConfig.questionTotal > 1;
     bgmManager.playLevel(stallConfig.id);
     this.currentStall = stallConfig;
     this.selectedInitial = null;
+    this.selectedMedial = null;
     this.selectedFinal = null;
 
     const isCleared = this.state.clearedStalls.has(stallConfig.id);
@@ -172,7 +187,7 @@ export class QuizUI {
     this.showZhuyinHint = true;
     const hintVisible = isPinyinMode ? this.showZhuyinHint : this.showPinyinHint;
 
-    const highlightedTitle = stallConfig.name
+    const highlightedTitle = (stallConfig.title || word)
       .split('')
       .map((ch) =>
         ch === stallConfig.targetChar
@@ -183,6 +198,14 @@ export class QuizUI {
 
     const shuffledInitials = this._shuffle([...stallConfig.initialChoices]);
     const shuffledFinals = this._shuffle([...stallConfig.finalChoices]);
+    // 積木：該欄的符號 + 最後一顆「無」（這個音節沒有這一部分時選它）
+    const tilesHtml = (type, syms) =>
+      [...syms, '']
+        .map(
+          (sym) =>
+            `<button class="zhuyin-tile ${isPinyinMode ? 'is-pinyin' : ''} ${sym === '' ? 'is-none' : ''}" data-type="${type}" data-val="${sym}">${this._stallSymbolText(stallConfig, sym, type)}</button>`
+        )
+        .join('');
 
     const html = `
       <div class="quiz-card" role="dialog" aria-modal="true" aria-labelledby="modal-title">
@@ -192,6 +215,7 @@ export class QuizUI {
               <span>夜市雙拼挑戰</span>
               <span class="badge-tag ${isPinyinMode ? 'is-pinyin' : ''}">${isPinyinMode ? '選拼音' : '選注音'}</span>
               ${isCleared ? `<span class="badge-cleared">${icon('check')} 已完成</span>` : ''}
+              ${hasMultiQuestions ? `<span class="tabular-count">第 ${stallConfig.questionIndex + 1} / ${stallConfig.questionTotal} 題</span>` : ''}
             </div>
             <h2 id="modal-title">${stallConfig.name}</h2>
             <p class="sub-focus">考察點 · ${stallConfig.focusPoint}</p>
@@ -236,14 +260,19 @@ export class QuizUI {
             <p class="section-caption">
               ${
                 isPinyinMode
-                  ? `看著注音，點選下方<strong>拼音</strong>積木，拼出「<strong>${stallConfig.targetChar}</strong>」的聲母與韻母`
-                  : `點選下方<strong>注音</strong>積木，組合「<strong>${stallConfig.targetChar}</strong>」的聲母與韻母`
+                  ? `看著注音，點選下方<strong>拼音</strong>積木，拼出「<strong>${stallConfig.targetChar}</strong>」的聲母、介母與韻母（沒有的選「無」）`
+                  : `點選下方<strong>注音</strong>積木，組合「<strong>${stallConfig.targetChar}</strong>」的聲母、介母與韻母（沒有的選「無」）`
               }
             </p>
-            <div class="assembly-slots">
+            <div class="assembly-slots is-four">
               <div class="slot-box" id="slot-initial">
                 <span class="slot-label">聲母</span>
                 <span class="slot-val" id="slot-initial-val">?</span>
+              </div>
+              <span class="plus-sign" aria-hidden="true">+</span>
+              <div class="slot-box" id="slot-medial">
+                <span class="slot-label">介母</span>
+                <span class="slot-val" id="slot-medial-val">?</span>
               </div>
               <span class="plus-sign" aria-hidden="true">+</span>
               <div class="slot-box" id="slot-final">
@@ -258,21 +287,23 @@ export class QuizUI {
             </div>
           </div>
 
-          <div class="choices-grid-two">
+          <div class="choices-grid-three">
             <div class="choice-column">
               <div class="col-title">聲母</div>
               <div class="tile-grid" id="initial-tiles">
-                ${shuffledInitials
-                  .map((sym) => `<button class="zhuyin-tile ${isPinyinMode ? 'is-pinyin' : ''}" data-type="initial" data-val="${sym}">${this._stallSymbolText(stallConfig, sym, 'initial')}</button>`)
-                  .join('')}
+                ${tilesHtml('initial', shuffledInitials)}
+              </div>
+            </div>
+            <div class="choice-column">
+              <div class="col-title">介母 <span class="col-hint">ㄧ ㄨ ㄩ</span></div>
+              <div class="tile-grid" id="medial-tiles">
+                ${tilesHtml('medial', ZHUYIN_MEDIALS.map((m) => m.zhuyin))}
               </div>
             </div>
             <div class="choice-column">
               <div class="col-title">韻母</div>
               <div class="tile-grid" id="final-tiles">
-                ${shuffledFinals
-                  .map((sym) => `<button class="zhuyin-tile ${isPinyinMode ? 'is-pinyin' : ''}" data-type="final" data-val="${sym}">${this._stallSymbolText(stallConfig, sym, 'final')}</button>`)
-                  .join('')}
+                ${tilesHtml('final', shuffledFinals)}
               </div>
             </div>
           </div>
@@ -298,19 +329,21 @@ export class QuizUI {
     `;
 
     this._openModalHtml(html);
-    soundEngine.speak(stallConfig.audioText || stallConfig.name);
+    soundEngine.speak(stallConfig.audioText || word);
     this._bindStallModalEvents(stallConfig);
   }
 
-  /** 攤位積木上顯示的文字：注音模式顯示注音符號，拼音模式顯示拼音（答案判定仍用注音符號） */
+  /** 攤位積木上顯示的文字：注音模式顯示注音符號，拼音模式顯示拼音（答案判定仍用注音符號；空字串代表「無」） */
   _stallSymbolText(stall, sym, type) {
+    if (sym === '') return '無';
     if (stall.quizMode !== 'pinyin') return sym;
     if (type === 'initial') return (ZHUYIN_INITIALS.find((x) => x.zhuyin === sym) || {}).pinyin || sym;
     return (ZHUYIN_FINALS.find((x) => x.zhuyin === sym) || {}).shortPinyin || sym;
   }
 
   _renderWordBreakdown(stall) {
-    const chars = stall.name.split('');
+    const word = stall.word || stall.name;
+    const chars = word.split('');
     const pinyins = stall.pinyin.split(/\s+/);
     const zhuyins = stall.zhuyin.split(/\s+/);
 
@@ -332,7 +365,7 @@ export class QuizUI {
       <div class="full-read-row">
         <button class="secondary-pill" id="btn-speak-full-card">
           ${icon('volumeOn')}
-          <span>完整朗讀「${stall.name}」</span>
+          <span>完整朗讀「${word}」</span>
         </button>
       </div>
     `;
@@ -345,12 +378,12 @@ export class QuizUI {
     };
 
     document.getElementById('btn-speak-word').onclick = () => {
-      soundEngine.speak(stall.audioText || stall.name);
+      soundEngine.speak(stall.audioText || stall.word || stall.name);
     };
 
     const fullCardBtn = document.getElementById('btn-speak-full-card');
     if (fullCardBtn) {
-      fullCardBtn.onclick = () => soundEngine.speak(stall.name);
+      fullCardBtn.onclick = () => soundEngine.speak(stall.word || stall.name);
     }
 
     document.querySelectorAll('.char-detail-card').forEach((btn) => {
@@ -429,22 +462,16 @@ export class QuizUI {
       };
     });
 
+    const SLOT_KEY = { initial: 'selectedInitial', medial: 'selectedMedial', final: 'selectedFinal' };
     document.querySelectorAll('.zhuyin-tile').forEach((tile) => {
       tile.onclick = () => {
         soundEngine.playClick();
         const type = tile.dataset.type;
-        const val = tile.dataset.val;
-        if (type === 'initial') {
-          this.selectedInitial = val;
-          document.getElementById('slot-initial-val').textContent = this._stallSymbolText(stall, val, 'initial');
-          document.getElementById('slot-initial').classList.add('filled');
-          document.querySelectorAll('#initial-tiles .zhuyin-tile').forEach((t) => t.classList.remove('selected'));
-        } else {
-          this.selectedFinal = val;
-          document.getElementById('slot-final-val').textContent = this._stallSymbolText(stall, val, 'final');
-          document.getElementById('slot-final').classList.add('filled');
-          document.querySelectorAll('#final-tiles .zhuyin-tile').forEach((t) => t.classList.remove('selected'));
-        }
+        const val = tile.dataset.val; // '' = 無
+        this[SLOT_KEY[type]] = val;
+        document.getElementById(`slot-${type}-val`).textContent = this._stallSymbolText(stall, val, type);
+        document.getElementById(`slot-${type}`).classList.add('filled');
+        document.querySelectorAll(`#${type}-tiles .zhuyin-tile`).forEach((t) => t.classList.remove('selected'));
         tile.classList.add('selected');
       };
     });
@@ -452,11 +479,12 @@ export class QuizUI {
     document.getElementById('btn-clear-slots').onclick = () => {
       soundEngine.playClick();
       this.selectedInitial = null;
+      this.selectedMedial = null;
       this.selectedFinal = null;
-      document.getElementById('slot-initial-val').textContent = '?';
-      document.getElementById('slot-final-val').textContent = '?';
-      document.getElementById('slot-initial').classList.remove('filled', 'wrong-slot');
-      document.getElementById('slot-final').classList.remove('filled', 'wrong-slot');
+      ['initial', 'medial', 'final'].forEach((type) => {
+        document.getElementById(`slot-${type}-val`).textContent = '?';
+        document.getElementById(`slot-${type}`).classList.remove('filled', 'wrong-slot');
+      });
       document.querySelectorAll('.zhuyin-tile').forEach((t) => t.classList.remove('selected'));
       document.getElementById('quiz-feedback').classList.add('hidden');
     };
@@ -468,29 +496,38 @@ export class QuizUI {
 
   _submitStallAnswer(stall) {
     const fb = document.getElementById('quiz-feedback');
-    const slotInit = document.getElementById('slot-initial');
-    const slotFin = document.getElementById('slot-final');
-    slotInit.classList.remove('wrong-slot');
-    slotFin.classList.remove('wrong-slot');
+    const slots = {
+      initial: document.getElementById('slot-initial'),
+      medial: document.getElementById('slot-medial'),
+      final: document.getElementById('slot-final'),
+    };
+    Object.values(slots).forEach((el) => el.classList.remove('wrong-slot'));
 
-    if (!this.selectedInitial || !this.selectedFinal) {
+    // null = 還沒選；'' = 選了「無」
+    if (this.selectedInitial === null || this.selectedMedial === null || this.selectedFinal === null) {
       soundEngine.playWrong();
       fb.className = 'feedback-banner warn';
-      fb.textContent = '請先分別點選一個「聲母」與一個「韻母」積木。';
+      fb.textContent = '請在「聲母」「介母」「韻母」各點選一個積木（這個音節沒有的部分，請選「無」）。';
       return;
     }
 
-    const initOk = this.selectedInitial === stall.initial;
-    const finOk = this.selectedFinal === stall.final;
+    const ok = {
+      initial: this.selectedInitial === stall.initial,
+      medial: this.selectedMedial === stall.medial,
+      final: this.selectedFinal === stall.final,
+    };
 
-    if (initOk && finOk) {
+    if (ok.initial && ok.medial && ok.final) {
       soundEngine.playCorrect();
-      soundEngine.speak(stall.audioText || stall.name);
+      soundEngine.speak(stall.audioText || stall.word || stall.name);
       const firstClear = !this.state.clearedStalls.has(stall.id);
       this.state.clearedStalls.add(stall.id);
       this.state.streak += 1;
       this.state.score += firstClear ? 100 + this.state.streak * 10 : 25;
       this._saveProgress();
+
+      // 依序出題：答對後，這個攤位的下一次出題換成下一題（最後一題之後回到第 1 題）
+      this._stallQuestionIdx[stall.id] = (stall.questionIndex + 1) % stall.questionTotal;
 
       if (this.callbacks.onTriggerStallAction) {
         this.callbacks.onTriggerStallAction(stall.id, `${stall.actionVerb}`, true);
@@ -504,25 +541,49 @@ export class QuizUI {
       `;
 
       const submitBtn = document.getElementById('btn-submit-stall');
-      submitBtn.textContent = '繼續逛夜市';
-      submitBtn.onclick = () => {
+      const secondaryBtn = document.getElementById('btn-clear-slots');
+      const leave = () => {
         soundEngine.playClick();
         this.closeModal();
       };
+      if (stall.questionTotal > 1 && stall.questionIndex < stall.questionTotal - 1) {
+        // 還有下一題：主按鈕下一題，原本的「重選」改成離開
+        submitBtn.textContent = '下一題';
+        submitBtn.onclick = () => {
+          soundEngine.playClick();
+          this.openStallChallenge(stall.baseStall);
+        };
+        secondaryBtn.textContent = '繼續逛夜市';
+        secondaryBtn.onclick = leave;
+      } else if (stall.questionTotal > 1) {
+        // 最後一題：全部練完，可以離開或從第 1 題再練一輪
+        submitBtn.textContent = '全部完成 · 繼續逛夜市';
+        submitBtn.onclick = leave;
+        secondaryBtn.textContent = '再練一輪';
+        secondaryBtn.onclick = () => {
+          soundEngine.playClick();
+          this.openStallChallenge(stall.baseStall);
+        };
+      } else {
+        submitBtn.textContent = '繼續逛夜市';
+        submitBtn.onclick = leave;
+      }
     } else {
       soundEngine.playWrong();
       this.state.streak = 0;
       this._saveProgress();
 
-      if (!initOk) slotInit.classList.add('wrong-slot');
-      if (!finOk) slotFin.classList.add('wrong-slot');
-
       const hintParts = [];
-      if (!initOk) hintParts.push('聲母');
-      if (!finOk) hintParts.push('韻母');
+      if (!ok.initial) hintParts.push('聲母');
+      if (!ok.medial) hintParts.push('介母');
+      if (!ok.final) hintParts.push('韻母');
+      hintParts.forEach((name) => {
+        const key = { 聲母: 'initial', 介母: 'medial', 韻母: 'final' }[name];
+        slots[key].classList.add('wrong-slot');
+      });
 
       fb.className = 'feedback-banner error';
-      fb.innerHTML = `<strong>${hintParts.join('與')}還不太正確</strong><p>可點擊「聽國語讀音」或切換至「全詞讀音卡」確認。</p>`;
+      fb.innerHTML = `<strong>${hintParts.join('、')}還不太正確</strong><p>可點擊「聽國語讀音」或切換至「全詞讀音卡」確認。</p>`;
     }
   }
 
