@@ -137,19 +137,30 @@ class SoundEngine {
 
   /**
    * 播放國語發音（採用 zh-TW 語音合成）
+   *
+   * 文字中可以用「|」把詞語拆成幾段，每一段會各自朗讀、依序播放，例如 '切|不|切'。
+   * 用途：語音引擎整句朗讀時會依自己的詞庫判斷多音字（例如把「切不切」的「切」唸成四聲），
+   * 但單獨唸一個字時通常是對的。把有問題的字拆開，就能讓每個字的聲調保持正確。
    */
   speak(text, rate = 0.9) {
     if (this.muted || !text) return;
     if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
     try {
+      const parts = String(text)
+        .split('|')
+        .map((t) => t.trim())
+        .filter(Boolean);
+      if (!parts.length) return;
       window.speechSynthesis.cancel();
-      const utter = new SpeechSynthesisUtterance(text);
-      utter.lang = 'zh-TW';
-      if (this.zhVoice) utter.voice = this.zhVoice;
-      utter.rate = rate;
-      utter.pitch = 1.05;
-      utter.volume = this.volume;
-      window.speechSynthesis.speak(utter);
+      parts.forEach((part) => {
+        const utter = new SpeechSynthesisUtterance(part);
+        utter.lang = 'zh-TW';
+        if (this.zhVoice) utter.voice = this.zhVoice;
+        utter.rate = rate;
+        utter.pitch = 1.05;
+        utter.volume = this.volume;
+        window.speechSynthesis.speak(utter); // 語音佇列會依序播放每一段
+      });
     } catch {
       // 忽略瀏覽器語音播放限制
     }

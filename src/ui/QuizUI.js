@@ -386,7 +386,7 @@ export class QuizUI {
 
     const fullCardBtn = document.getElementById('btn-speak-full-card');
     if (fullCardBtn) {
-      fullCardBtn.onclick = () => soundEngine.speak(stall.word || stall.name);
+      fullCardBtn.onclick = () => soundEngine.speak(stall.audioText || stall.word || stall.name);
     }
 
     document.querySelectorAll('.char-detail-card').forEach((btn) => {

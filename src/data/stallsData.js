@@ -69,7 +69,7 @@ export const NIGHT_MARKET_STALLS = [
     worldZ: -1.5,
     iconEmoji: '🍗',
     questions: [
-      { word: '切不切', pinyin: 'qiē bù qiē', zhuyin: 'ㄑㄧㄝ ㄅㄨˋ ㄑㄧㄝ', at: 1, point: 'b + u（雙唇不送氣音＋介母）', tip: '老闆問的「切不切」，中間的「不」是不送氣雙唇音 ㄅ (b) 搭配介母 ㄨ (u)，注意與送氣的 ㄆ (p) 區分。' },
+      { word: '切不切', audioText: '切|不|切', pinyin: 'qiē bù qiē', zhuyin: 'ㄑㄧㄝ ㄅㄨˋ ㄑㄧㄝ', at: 1, point: 'b + u（雙唇不送氣音＋介母）', tip: '老闆問的「切不切」，中間的「不」是不送氣雙唇音 ㄅ (b) 搭配介母 ㄨ (u)，注意與送氣的 ㄆ (p) 區分。' },
       { word: '辣度', pinyin: 'là dù', zhuyin: 'ㄌㄚˋ ㄉㄨˋ', at: 0, point: 'l + a（邊音＋單韻母）', tip: '「辣」是邊音 ㄌ (l) 搭配開口單韻母 ㄚ (a)，要與鼻音 ㄋ (n) 分清楚。' },
       { word: '胡椒粉', pinyin: 'hú jiāo fěn', zhuyin: 'ㄏㄨˊ ㄐㄧㄠ ㄈㄣˇ', at: 0, point: 'h + u（舌根擦音＋介母）', tip: '「胡」是舌根音 ㄏ (h) 搭配介母 ㄨ (u)，與 ㄍ (g)、ㄎ (k) 同一個發音部位，但 ㄏ 是擦音。' },
       { word: '梅粉', pinyin: 'méi fěn', zhuyin: 'ㄇㄟˊ ㄈㄣˇ', at: 0, point: 'm + ei（雙唇鼻音＋複韻母）', tip: '「梅」是雙唇鼻音 ㄇ (m) 搭配複韻母 ㄟ (ei)，別與 ㄞ (ai) 混淆。' },

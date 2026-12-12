@@ -7,6 +7,9 @@
  *   zhuyin 整個詞的注音（空格分開，輕聲的點寫在前或後都可以）
  *   at     目標字是詞裡的第幾個字（從 0 開始）
  *   point／tip（選填）手寫的「考察點」與「教學說明」；沒寫就依注音自動產生
+ *   audioText（選填）語音朗讀用的文字。語音引擎把整個詞唸錯聲調時使用：
+ *               ① 用「|」分字朗讀，例：'切|不|切'（每個字單獨唸，聲調不會被詞庫帶偏）
+ *               ② 換成同音字，例：'打蛋珠'（打彈珠的「彈」會被唸成 ㄊㄢˊ）
  *
  * 目標字的注音會自動拆成：聲母／介母（ㄧㄨㄩ）／韻母／聲調，
  * 沒有的部分就是空字串（例如「王」ㄨㄤˊ 沒有聲母、「米」ㄇㄧˇ 沒有另外的韻母）。
@@ -139,7 +142,8 @@ function expand(stall, q, index, total, isBase) {
   const { questions: _omit, ...baseFields } = stall;
   return {
     ...baseFields,
-    ...(isBase ? {} : { audioText: undefined }), // 攤名專用的朗讀字不套用到其他詞語
+    // 攤名專用的朗讀字不套用到其他詞語；其他詞語可以在題目裡自己寫 audioText 指定朗讀方式
+    ...(isBase ? {} : { audioText: q.audioText }),
     word,
     title: isBase ? undefined : q.title, // 選填：只改畫面上顯示的題目文字，不影響練習字與朗讀
     pinyin: pinyinList.join(' '),
