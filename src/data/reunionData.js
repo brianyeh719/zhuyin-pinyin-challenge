@@ -55,7 +55,6 @@ export const RELATIVES = layoutRelatives(RAW_RELATIVES).map((r) => ({
   kind: 'relative', // 讓 main.js 判斷要開「圍爐答題」而不是攤位挑戰
   animType: 'relative',
   nameEn: 'Relative',
-  openFromAnywhere: true, // 被親戚圍住：不用走到面前，點他就會開口說話
   actionVerb: `${r.name}開口說話了…`,
   audioText: r.sentence,
   iconEmoji: '🧧',

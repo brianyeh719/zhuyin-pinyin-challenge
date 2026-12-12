@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { Player3D } from './Player3D.js';
 import { World3D } from './World3D.js';
+import { Skybox3D } from './Skybox3D.js';
 import { soundEngine } from '../audio/soundEngine.js';
 
 /**
@@ -94,6 +95,7 @@ export class GameEngine3D {
     this.scene.add(this.waypointMarker);
 
     this.world = new World3D(this.scene);
+    this.skybox = new Skybox3D(this.scene); // 各場景專屬天空盒（背景色與霧色仍保留作為遠景淡出色）
     this.player = new Player3D();
     this.scene.add(this.player.group);
 
@@ -272,6 +274,7 @@ export class GameEngine3D {
     const bgHex = zoneId === 'learning' ? 0x223b5e : zoneId === 'reunion' ? 0x3a1620 : 0x2b244d;
     this.scene.background.setHex(bgHex);
     this.scene.fog.color.setHex(bgHex);
+    if (this.skybox) this.skybox.setZone(zoneId);
 
     // 進出有專屬視角的區域（過年圍爐）時才重設視角，其他區域切換維持玩家自己調整的視角
     if (this.zoneCameraPresets[zoneId] || this.zoneCameraPresets[prevZone]) this.resetCamera();
@@ -442,5 +445,8 @@ export class GameEngine3D {
     this.camera.position.y += (target.camY - this.camera.position.y) * lerp;
     this.camera.position.z += (target.camZ - this.camera.position.z) * lerp;
     this.camera.lookAt(target.lookX, target.lookY, target.lookZ);
+
+    // 天空盒跟著鏡頭，永遠在無限遠處
+    if (this.skybox) this.skybox.update(dt, this.camera);
   }
 }
