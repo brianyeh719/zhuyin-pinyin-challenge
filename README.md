@@ -54,3 +54,10 @@ npm run dev
 - `src/game/surfaceTextures.js`：程式繪製、可無縫平鋪的表面材質庫（紅漆、藍琉璃瓦、灰泥、石磚、木紋、岩石、蘆葦、金屬水溝蓋、紅織錦、紅牆、細緻布料凹凸），每種同時有顏色貼圖與凹凸貼圖；貼圖與材質依參數快取共用，第一次使用才繪製。`surfaceMaterial(kind, opts)` 取得材質，`texturedBox / cylinderUV` 讓貼圖密度不受方塊大小影響，`addBumpFromMap` 替既有地板貼圖補凹凸。
 - `src/game/modelMaterials.js`：GLB 模型載入後由 `AssetLoader3D`（以及 `Player3D` 載入角色時）呼叫一次，在原本的色票貼圖上疊一層表面顆粒細節（以模型自身座標三向投影，骨架動畫與旋轉時不會游動）。想調整強度／密度改 `DEFAULT_DETAIL`；針對特定模型／材質客製寫在 `OVERRIDES`（目前有海綿夥伴的孔洞）。
 - 新增物件要貼材質：`import { surfaceMaterial, texturedBox } from './surfaceTextures.js'`，把 `new THREE.MeshStandardMaterial({ color })` 換成 `surfaceMaterial('woodPlank', { color, params })` 即可；新增種類在 `GENERATORS` 加一筆。
+
+## 場景柵欄與可走邊界（Fence3D）
+- 三個場景的地板周圍各圍一圈柵欄，樣式配合場景：**九份學堂＝原木尖頭籬笆**（溪水流出的地方留缺口，兩端立石柱）、**夜市＝朱紅欄杆**（金色橫條與柱頭，隔幾根柱子掛紅燈籠）、**過年圍爐＝紅柱木格窗欄杆**（後牆前方也圍一道）。四個轉角都有石基柱與燈籠；柵欄外側到地板邊緣鋪一圈不同材質的地面（草地／深色石板／深色木地板），柵欄才看得出是邊界。
+- `src/game/Fence3D.js`（新檔，獨立模組，仿 `River3D` 的耦合方式）：`new Fence3D({ rect, style, gaps, groundRect, glowTexture })`，把 `fence.group` 加進場景即可。同一種零件合併成 `InstancedMesh`，不需要每幀 update，也不產生碰撞盒。
+- **邊界與柵欄共用同一個矩形**：`World3D` 的 `fenceRectByZone` 是每區柵欄中心線的矩形，`boundsByZone` 由它推算（`boundsFromFence`），`getBounds()` 與 `Player3D` 的碰撞流程完全沒變。角色會停在柵欄內側約 0.55 的位置。想調整場景大小，只改 `fenceRectByZone` 那一處，柵欄與邊界會一起動。
+- 地板尺寸抽成 `FLOOR_SIZE` 常數（數值與原本相同），讓外側地面對齊地板邊緣。不想要外側地面，把 `_buildFence` 裡的 `groundRect` 拿掉即可（原地板照舊延伸）。
+- 新增樣式：在 `Fence3D.js` 的 `STYLE_DEFS` 加一筆（尺寸、材質、欄條種類 `pickets` / `balusters` / `lattice`）。

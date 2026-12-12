@@ -20,6 +20,22 @@ import {
   createGlowHaloTexture,
 } from './textureUtils.js';
 import { surfaceMaterial, texturedBox, cylinderUV, addBumpFromMap } from './surfaceTextures.js';
+import { Fence3D } from './Fence3D.js';
+
+// 各區地板（PlaneGeometry）的尺寸 [寬 x, 深 z]；地板以場景原點為中心。柵欄外側的地面要鋪到地板邊緣，所以共用這份數字。
+const FLOOR_SIZE = {
+  learning: [36, 30],
+  nightmarket: [52, 42],
+  reunion: [36, 32],
+};
+
+// Player3D 會把角色中心限制在 bounds 內縮 (radius 0.62 + 0.2) = 0.82 的範圍內。
+// 想讓角色停在柵欄內側約 0.55 的位置（身體剛好貼近欄杆），bounds 就要比柵欄中心線再外推 0.82 - 0.55 = 0.27。
+const FENCE_WALK_MARGIN = 0.27;
+
+function boundsFromFence(rect, margin = FENCE_WALK_MARGIN) {
+  return { minX: rect.minX - margin, maxX: rect.maxX + margin, minZ: rect.minZ - margin, maxZ: rect.maxZ + margin };
+}
 
 /**
  * 三區域 3D 地圖場景管理器（全面採用 Kenney CC0 精緻 3D 場景物件）
@@ -48,10 +64,16 @@ export class World3D {
     };
     // 每個區域可以有多扇門：portals[zoneId] = [{ x, z, targetZone, fabLabel, ring, sprite, colliders }, ...]
     this.portals = { learning: [], nightmarket: [], reunion: [] };
+    // 柵欄中心線圍出的矩形（每區一個，包住該區所有物件）。角色可走的邊界由它推算，柵欄與邊界不會各改各的。
+    this.fenceRectByZone = {
+      learning: { minX: -13.5, maxX: 13.5, minZ: -12.0, maxZ: 14.0 },
+      nightmarket: { minX: -19.8, maxX: 19.8, minZ: -15.4, maxZ: 15.4 },
+      reunion: { minX: -11.8, maxX: 11.8, minZ: -12.7, maxZ: 11.8 },
+    };
     this.boundsByZone = {
-      learning: { minX: -12.5, maxX: 12.5, minZ: -10.5, maxZ: 13 },
-      nightmarket: { minX: -18.5, maxX: 18.5, minZ: -14.2, maxZ: 14.5 },
-      reunion: { minX: -10.8, maxX: 10.8, minZ: -12.2, maxZ: 10.8 },
+      learning: boundsFromFence(this.fenceRectByZone.learning),
+      nightmarket: boundsFromFence(this.fenceRectByZone.nightmarket),
+      reunion: boundsFromFence(this.fenceRectByZone.reunion),
     };
     this.spawnByZone = {
       learning: { x: 0, z: 11.5 },
@@ -329,12 +351,26 @@ export class World3D {
     this.fireflies.push(pts);
   }
 
+  /** 在指定區域沿 fenceRectByZone 圍一圈柵欄（只負責外觀；角色能走的範圍見 boundsByZone） */
+  _buildFence(zoneId, style, gaps = []) {
+    const [w, d] = FLOOR_SIZE[zoneId];
+    const fence = new Fence3D({
+      rect: this.fenceRectByZone[zoneId],
+      style,
+      gaps,
+      groundRect: { minX: -w / 2, maxX: w / 2, minZ: -d / 2, maxZ: d / 2 },
+      glowTexture: this.glowTex,
+    });
+    this.zoneGroups[zoneId].add(fence.group);
+    return fence;
+  }
+
   _buildLearningZone() {
     const g = this.zoneGroups.learning;
     const colliders = this.collidersByZone.learning;
 
     const ground = new THREE.Mesh(
-      new THREE.PlaneGeometry(36, 30),
+      new THREE.PlaneGeometry(...FLOOR_SIZE.learning),
       addBumpFromMap(new THREE.MeshStandardMaterial({ map: createJiufenGroundTexture(), roughness: 0.9 }), 0.8)
     );
     ground.rotation.x = -Math.PI / 2;
@@ -371,6 +407,14 @@ export class World3D {
       colliders.push(stall.getCollider());
     });
 
+    // 場景邊緣的木柵欄；溪水流出柵欄的地方留缺口（缺口只開在水面上，兩岸仍是柵欄）
+    const fr = this.fenceRectByZone.learning;
+    const waterGap = (side, x) => {
+      const e = river.edgesAt(x);
+      return { side, from: e.north - 0.3, to: e.south + 0.3 };
+    };
+    this._buildFence('learning', 'wood', [waterGap('west', fr.minX), waterGap('east', fr.maxX)]);
+
     this._buildFireflies(g, 24, 18);
   }
 
@@ -379,7 +423,7 @@ export class World3D {
     const colliders = this.collidersByZone.nightmarket;
 
     const floor = new THREE.Mesh(
-      new THREE.PlaneGeometry(52, 42),
+      new THREE.PlaneGeometry(...FLOOR_SIZE.nightmarket),
       addBumpFromMap(new THREE.MeshStandardMaterial({ map: createCobblestoneTexture(), roughness: 0.85 }), 1.0)
     );
     floor.rotation.x = -Math.PI / 2;
@@ -429,6 +473,9 @@ export class World3D {
       colliders.push(stall.getCollider());
     });
 
+    // 場景邊緣的朱紅欄杆
+    this._buildFence('nightmarket', 'chinese');
+
     this._buildFireflies(g, 36, 26);
   }
 
@@ -442,7 +489,7 @@ export class World3D {
 
     // 木地板與中央紅地毯
     const floor = new THREE.Mesh(
-      new THREE.PlaneGeometry(36, 32),
+      new THREE.PlaneGeometry(...FLOOR_SIZE.reunion),
       addBumpFromMap(new THREE.MeshStandardMaterial({ map: createWoodFloorTexture(), roughness: 0.8 }), 0.7)
     );
     floor.rotation.x = -Math.PI / 2;
@@ -580,6 +627,9 @@ export class World3D {
       this.stallsByZone.reunion.push(rel);
       colliders.push(rel.getCollider());
     });
+
+    // 場景邊緣的木格窗欄杆（後牆前方也圍一道）
+    this._buildFence('reunion', 'lattice');
 
     this._buildFireflies(g, 22, 22);
   }
