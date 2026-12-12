@@ -63,7 +63,7 @@ npm run dev
 - 新增樣式：在 `Fence3D.js` 的 `STYLE_DEFS` 加一筆（尺寸、材質、欄條種類 `pickets` / `balusters` / `lattice`）。
 
 ## 區域切換過場（ZoneTransition）
-- 切換區域（左上角分頁按鈕、走進牌樓門按 `E`、圖鑑／護照裡的「前往」）都有過場：**圓形光圈從玩家身上收合（鏡頭同時推進）→ 顯示區域名稱卡 → 光圈從新場景的玩家位置展開（鏡頭拉回）**，全程約 1.6 秒。過場中會暫時鎖住移動、互動與重複切換，系統設定「減少動態效果」時改成單純淡入淡出。
+- 切換區域（左上角分頁按鈕、走進牌樓門按 `E`、圖鑑／護照裡的「前往」）都有過場：**圓形光圈從玩家身上收合（鏡頭同時推進）→ 顯示區域名稱卡 → 光圈從新場景的玩家位置展開（鏡頭拉回）**，光圈收合約 0.7 秒、名稱卡顯示 1.85 秒、展開約 0.8 秒，全程約 3.5 秒。過場中會暫時鎖住移動、互動與重複切換，系統設定「減少動態效果」時改成單純淡入淡出。
 - `src/ui/ZoneTransition.js`（新檔）只負責畫面遮罩，不認識引擎，用 callbacks 傳入：`new GameEngine3D(container, { transition: new ZoneTransition(), ... })`。不傳 `transition` 就退回立即切換。樣式在 `styles/main.css` 最後一段。
 - `GameEngine3D.travelToZone(zoneId, afterSwitch)` 是帶過場的切換；原本的 `setZone` 仍是立即切換（初始化用）。`afterSwitch` 會在場景切換後、畫面還是全黑時呼叫，需要在新區域擺放玩家時用（圖鑑「前往攤位」就是這樣）。
 - 調整：名稱卡文字與顏色在 `ZoneTransition.js` 的 `ZONE_CARDS`；速度改 constructor 裡的 `coverMs / holdMs / revealMs`（引擎的鏡頭推進會跟著同步）；鏡頭推進／拉遠的幅度在 `travelToZone` 裡的 `0.78` 與 `1.22`。

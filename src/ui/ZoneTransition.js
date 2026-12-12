@@ -57,9 +57,9 @@ export class ZoneTransition {
    */
   constructor({ parent = document.body, cards = ZONE_CARDS } = {}) {
     this.cards = cards;
-    this.coverMs = 440;
-    this.holdMs = 420;
-    this.revealMs = 560;
+    this.coverMs = 700;
+    this.holdMs = 1850; // 名稱卡顯示時間
+    this.revealMs = 800;
 
     this.root = document.createElement('div');
     this.root.className = 'zone-transition';
@@ -131,7 +131,7 @@ export class ZoneTransition {
 
   /** 畫面已被蓋住、場景已切換：名稱卡停留一下，然後淡出 */
   async hold() {
-    await wait(this._reduced ? this.holdMs * 0.6 : this.holdMs);
+    await wait(this.holdMs);
     this.card.classList.remove('is-visible');
     await wait(160); // 讓名稱卡淡出再開光圈
   }
