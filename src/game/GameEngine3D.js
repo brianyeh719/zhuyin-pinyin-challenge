@@ -20,6 +20,9 @@ export class GameEngine3D {
     this.nearestStall = null;
     this.nearPortal = false;
     this.pendingInteractStallId = null;
+    this.isTransitioning = false; // 區域切換過場進行中：不接受移動、互動與重複切換
+    this.zoomFactor = 1; // 過場時鏡頭距離的倍率（<1 推近、>1 拉遠），平常為 1
+    this._zoomTween = null;
 
     this.cameraDistance = 16.5;
     this.camYaw = 0; // 水平旋轉角 (radians)
@@ -227,7 +230,7 @@ export class GameEngine3D {
   }
 
   _onPointerClick(e) {
-    if (this.isPaused) return;
+    if (this.isPaused || this.isTransitioning) return;
     this._updatePointer(e);
     this.raycaster.setFromCamera(this.pointer, this.camera);
 
@@ -285,13 +288,82 @@ export class GameEngine3D {
     }
   }
 
+  /**
+   * 帶過場動畫的區域切換（按鈕、走進牌樓門都走這裡）。setZone 仍是「立即切換」，初始化等場合繼續用它。
+   * 流程：光圈收合＋鏡頭推進 → setZone → afterSwitch（需要在新區域擺放玩家時用）→ 名稱卡 → 光圈展開＋鏡頭拉回。
+   * 沒有傳入 callbacks.transition 時退回立即切換。過場中重複呼叫會被忽略。
+   */
+  async travelToZone(zoneId, afterSwitch) {
+    if (zoneId !== 'learning' && zoneId !== 'nightmarket' && zoneId !== 'reunion') return;
+    if (this.isTransitioning) return;
+
+    const t = this.callbacks.transition;
+    if (!t) {
+      this.setZone(zoneId);
+      if (afterSwitch) afterSwitch();
+      return;
+    }
+
+    this.isTransitioning = true;
+    this.keys.clear();
+    this.player.clearMoveTarget();
+    this.pendingInteractStallId = null;
+    try {
+      this._tweenZoom(0.78, t.coverMs);
+      await t.cover({ toZone: zoneId, fromZone: this.activeZone, origin: this._playerScreenOrigin() });
+
+      // 畫面已全黑：切換場景、擺好玩家，鏡頭先停在「拉遠」的位置，等一下再慢慢拉回
+      this.zoomFactor = 1.22;
+      this._zoomTween = null;
+      this.setZone(zoneId);
+      if (afterSwitch) afterSwitch();
+      const p = this.player.getPosition();
+      this._snapCameraTo(p.x, p.z);
+
+      await t.hold({ toZone: zoneId });
+      this._tweenZoom(1, t.revealMs);
+      await t.reveal({ origin: this._playerScreenOrigin() });
+    } finally {
+      // 不論正常結束或中途出錯，都要還原，否則玩家會卡在過場裡
+      if (t.reset) t.reset();
+      this.zoomFactor = 1;
+      this._zoomTween = null;
+      this.isTransitioning = false;
+    }
+  }
+
+  _tweenZoom(to, ms) {
+    this._zoomTween = { from: this.zoomFactor, to, elapsed: 0, dur: Math.max(0.001, ms / 1000) };
+  }
+
+  _updateZoomTween(dt) {
+    const z = this._zoomTween;
+    if (!z) return;
+    z.elapsed += dt;
+    const k = Math.min(1, z.elapsed / z.dur);
+    const e = k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2; // easeInOutCubic
+    this.zoomFactor = z.from + (z.to - z.from) * e;
+    if (k >= 1) this._zoomTween = null;
+  }
+
+  /** 玩家在螢幕上的位置（px），給過場光圈當圓心；投影失敗就回傳 null（光圈改用畫面中央） */
+  _playerScreenOrigin() {
+    const pos = this.player.getPosition();
+    this.camera.updateMatrixWorld();
+    const v = new THREE.Vector3(pos.x, 1.0, pos.z).project(this.camera);
+    if (!Number.isFinite(v.x) || !Number.isFinite(v.y) || v.z > 1) return null;
+    const rect = this.renderer.domElement.getBoundingClientRect();
+    return { x: rect.left + (v.x * 0.5 + 0.5) * rect.width, y: rect.top + (-v.y * 0.5 + 0.5) * rect.height };
+  }
+
   _computeCameraTarget(px, pz) {
     const lookX = px * 0.9 - Math.sin(this.camYaw) * 1.6;
     const lookY = 1.15;
     const lookZ = pz - Math.cos(this.camYaw) * 1.6;
 
-    const horiz = Math.cos(this.camPitch) * this.cameraDistance;
-    const vert = Math.sin(this.camPitch) * this.cameraDistance;
+    const dist = this.cameraDistance * this.zoomFactor;
+    const horiz = Math.cos(this.camPitch) * dist;
+    const vert = Math.sin(this.camPitch) * dist;
 
     return {
       camX: lookX + Math.sin(this.camYaw) * horiz,
@@ -335,10 +407,11 @@ export class GameEngine3D {
   }
 
   interactNearest() {
+    if (this.isTransitioning) return;
     if (this.nearPortal) {
       // nearPortal 是 World3D.update 回傳的「最近那扇門」物件（同一區可有多扇門）
       soundEngine.playPortal();
-      this.setZone(this.nearPortal.targetZone);
+      this.travelToZone(this.nearPortal.targetZone);
       return;
     }
 
@@ -390,7 +463,9 @@ export class GameEngine3D {
       if (this.keys.has('r')) this.camYaw -= 1.6 * dt;
     }
 
-    const input = this.isPaused ? { x: 0, z: 0 } : this._getInputVector();
+    this._updateZoomTween(dt);
+
+    const input = this.isPaused || this.isTransitioning ? { x: 0, z: 0 } : this._getInputVector();
     const colliders = this.world.getColliders(this.activeZone);
     const bounds = this.world.getBounds(this.activeZone);
 

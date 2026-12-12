@@ -3031,3 +3031,109 @@ button {
     animation: none;
   }
 }
+
+/* ==========================================================================
+   區域切換過場（src/ui/ZoneTransition.js）：圓形光圈收合 → 區域名稱卡 → 光圈展開
+   --zt-ox / --zt-oy 光圈圓心、--zt-r 光圈半徑（由 JS 補間）、--zt-c1 / --zt-c2 新區域的中心色／底色
+   ========================================================================== */
+.zone-transition {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: none;
+  pointer-events: none;
+}
+
+.zone-transition.is-active {
+  display: block;
+  pointer-events: auto; /* 過場中擋住點擊，避免誤觸 HUD 與場景 */
+  cursor: progress;
+}
+
+.zone-transition__iris {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    ellipse at var(--zt-ox, 50%) var(--zt-oy, 50%),
+    var(--zt-c1, #4b3f8f) 0%,
+    var(--zt-c2, #2b244d) 70%
+  );
+  -webkit-mask-image: radial-gradient(
+    circle at var(--zt-ox, 50%) var(--zt-oy, 50%),
+    transparent var(--zt-r, 0px),
+    #000 calc(var(--zt-r, 0px) + 70px)
+  );
+  mask-image: radial-gradient(
+    circle at var(--zt-ox, 50%) var(--zt-oy, 50%),
+    transparent var(--zt-r, 0px),
+    #000 calc(var(--zt-r, 0px) + 70px)
+  );
+}
+
+/* 減少動態效果：整層單純淡入淡出，不用光圈遮罩 */
+.zone-transition.is-fade .zone-transition__iris {
+  -webkit-mask-image: none;
+  mask-image: none;
+}
+
+.zone-transition__card {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  text-align: center;
+  color: oklch(0.97 0.025 82);
+  text-shadow: 0 2px 18px rgb(0 0 0 / 0.35);
+  opacity: 0;
+  transform: translate(-50%, -46%) scale(0.96);
+  transition:
+    opacity 0.22s ease-out,
+    transform 0.32s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.zone-transition__card.is-visible {
+  opacity: 1;
+  transform: translate(-50%, -50%) scale(1);
+}
+
+.zone-transition__emoji {
+  font-size: clamp(40px, 7vw, 64px);
+  line-height: 1;
+}
+
+.zone-transition__title {
+  font-size: clamp(28px, 5vw, 46px);
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  padding-left: 0.12em; /* 抵銷字距讓文字視覺置中 */
+}
+
+.zone-transition__line {
+  width: 0;
+  height: 2px;
+  border-radius: 1px;
+  background: oklch(0.85 0.12 78);
+  transition: width 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) 0.08s;
+}
+
+.zone-transition__card.is-visible .zone-transition__line {
+  width: min(220px, 46vw);
+}
+
+.zone-transition__subtitle {
+  font-size: clamp(12px, 1.8vw, 16px);
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  opacity: 0.82;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .zone-transition__card,
+  .zone-transition__line {
+    transition: opacity 0.15s linear;
+    transform: translate(-50%, -50%);
+  }
+}

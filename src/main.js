@@ -8,6 +8,7 @@ import { ICONS } from './ui/icons.js';
 import { soundEngine } from './audio/soundEngine.js';
 import { bgmManager } from './audio/bgmManager.js';
 import { AudioControlsUI } from './ui/AudioControlsUI.js';
+import { ZoneTransition } from './ui/ZoneTransition.js';
 
 // 將靜態 HTML 中的 data-icon 槽位替換為統一 20px currentColor SVG
 document.querySelectorAll('[data-icon]').forEach((el) => {
@@ -52,15 +53,17 @@ const quizUI = new QuizUI({
   },
   onGotoStall: (stallId) => {
     if (!engine) return;
-    if (engine.activeZone !== 'nightmarket') {
-      engine.setZone('nightmarket');
-    }
-    const target = engine.getStallById(stallId);
-    if (target) {
-      const pt = target.getInteractPoint();
-      engine.player.setPosition(pt.x, pt.z);
-      engine.player.group.rotation.y = Math.PI;
-    }
+    // 切到夜市（有過場）之後，再把玩家擺到攤位前面
+    const placeAtStall = () => {
+      const target = engine.getStallById(stallId);
+      if (target) {
+        const pt = target.getInteractPoint();
+        engine.player.setPosition(pt.x, pt.z);
+        engine.player.group.rotation.y = Math.PI;
+      }
+    };
+    if (engine.activeZone !== 'nightmarket') engine.travelToZone('nightmarket', placeAtStall);
+    else placeAtStall();
   },
 });
 
@@ -72,17 +75,21 @@ const reunionUI = new ReunionUI({
   },
   onGotoRelative: (relativeId) => {
     if (!engine) return;
-    if (engine.activeZone !== 'reunion') engine.setZone('reunion');
-    const target = engine.getStallById(relativeId);
-    if (target) {
-      const pt = target.getInteractPoint();
-      engine.player.setPosition(pt.x, pt.z);
-      engine.player.group.rotation.y = Math.atan2(target.config.worldX - pt.x, target.config.worldZ - pt.z);
-    }
+    const placeAtRelative = () => {
+      const target = engine.getStallById(relativeId);
+      if (target) {
+        const pt = target.getInteractPoint();
+        engine.player.setPosition(pt.x, pt.z);
+        engine.player.group.rotation.y = Math.atan2(target.config.worldX - pt.x, target.config.worldZ - pt.z);
+      }
+    };
+    if (engine.activeZone !== 'reunion') engine.travelToZone('reunion', placeAtRelative);
+    else placeAtRelative();
   },
 });
 
 engine = new GameEngine3D(container, {
+  transition: new ZoneTransition(), // 區域切換的過場動畫（不傳就是立即切換）
   onZoneChange: (zoneId) => {
     bgmManager.playZone(zoneId);
     [
@@ -132,17 +139,17 @@ engine.start();
 // 區域切換按鈕
 btnZoneLearning.onclick = () => {
   soundEngine.playPortal();
-  engine.setZone('learning');
+  engine.travelToZone('learning');
 };
 
 btnZoneNightmarket.onclick = () => {
   soundEngine.playPortal();
-  engine.setZone('nightmarket');
+  engine.travelToZone('nightmarket');
 };
 
 btnZoneReunion.onclick = () => {
   soundEngine.playPortal();
-  engine.setZone('reunion');
+  engine.travelToZone('reunion');
 };
 
 // 頂部進度開啟圖鑑／護照
