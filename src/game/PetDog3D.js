@@ -9,7 +9,11 @@ import { PET_DOG_LINES } from '../data/petDogLines.js';
  * 只能用滑鼠點擊互動：它不在 World3D 的攤位清單裡，因此 E 鍵／互動鈕完全碰不到它。
  */
 
-const FOLLOW_DISTANCE = 1.4; // 和玩家保持的路徑距離
+const START_DISTANCE = 3.6; // 玩家走遠超過這個路徑距離，小狗才起身跟上
+const STOP_DISTANCE = 1.6; // 追到這麼近就停下
+const BASE_SPEED = 2.8;
+const MAX_SPEED = 5.2; // 刻意比玩家（7.4）慢，看起來是小跑步跟著
+const ACCELERATION = 9; // 起步時逐漸加速
 const TELEPORT_DISTANCE = 2.5; // 玩家單一影格移動超過這個距離＝傳送，小狗直接跟過去
 const BUBBLE_SECONDS = 4.5;
 const DOG_RADIUS = 0.4; // 只用來挑選傳送後的落腳點
@@ -20,6 +24,8 @@ export class PetDog3D {
   constructor() {
     this.group = new THREE.Group();
     this.trail = [];
+    this.following = false;
+    this.speed = 0;
     this.lastPlayer = null;
     this.time = 0;
     this.gait = 0;
@@ -75,6 +81,8 @@ export class PetDog3D {
     this.group.position.set(spot[0], 0, spot[1]);
     this.group.rotation.y = Math.atan2(p.x - spot[0], p.z - spot[1]);
     this.trail = [{ x: p.x, z: p.z }];
+    this.following = false;
+    this.speed = 0;
   }
 
   _recordTrail(p) {
@@ -98,11 +106,18 @@ export class PetDog3D {
       prev = q;
     }
 
-    const excess = length - FOLLOW_DISTANCE;
-    if (excess <= 0.02) return 0;
+    if (length > START_DISTANCE) this.following = true;
+    const excess = length - STOP_DISTANCE;
+    if (excess <= 0.02) this.following = false;
+    if (!this.following) {
+      this.speed = 0;
+      return 0;
+    }
 
-    // 落後越多跑越快
-    let budget = Math.min(excess, (2.5 + excess * 7) * dt);
+    // 落後越多跑越快，但有上限
+    const targetSpeed = Math.min(MAX_SPEED, BASE_SPEED + excess * 0.8);
+    this.speed = Math.min(targetSpeed, this.speed + ACCELERATION * dt);
+    let budget = Math.min(excess, this.speed * dt);
     const total = budget;
     while (budget > 0 && this.trail.length) {
       const q = this.trail[0];

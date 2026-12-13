@@ -17,6 +17,23 @@ export const SKIN_CATALOG = [
   // —— 商店販售（原創角色，皆有走路動畫）——
   { id: 'robot', label: '🤖 小機', emoji: '🤖', name: '小機', price: 300, kind: 'procedural', builder: 'robot', blurb: '眼睛會發光的鐵皮機器人，走路喀噠喀噠。', tint: '#8fa6c1' },
   { id: 'cat', label: '🐱 喵喵', emoji: '🐱', name: '喵喵', price: 450, kind: 'procedural', builder: 'cat', blurb: '橘色虎斑貓，尾巴會跟著腳步搖。', tint: '#f0a050' },
+  // 使用者提供的模型（public/models/avocado.glb）。沒有動畫片段，做法同海綿夥伴：用 rig 由骨架驅動走路。
+  {
+    id: 'avocado', label: '🥑 酪梨寶寶', emoji: '🥑', name: '酪梨寶寶', price: 500, kind: 'glb', url: '/models/avocado.glb',
+    targetHeight: 1.8, hideNodes: ['Plane'],
+    rig: {
+      // 手腳的兩端（end / start）是並列的骨頭，要一起轉才不會被拉長
+      legs: [
+        { bones: ['end.002', 'start.002'], pivot: 'end.002' },
+        { bones: ['end.003', 'start.003'], pivot: 'end.003' },
+      ],
+      arms: [
+        { bones: ['end', 'start'], pivot: 'end', lowerZ: -1.05, raiseZ: 0.8 },
+        { bones: ['end.001', 'start.001'], pivot: 'end.001', lowerZ: 1.05, raiseZ: -0.8 },
+      ],
+    },
+    blurb: '圓滾滾的酪梨，邁著細細的腳走路。', tint: '#9cbf5a',
+  },
   { id: 'duck', label: '🦆 嘎嘎', emoji: '🦆', name: '嘎嘎', price: 600, kind: 'procedural', builder: 'duck', blurb: '搖搖擺擺的小黃鴨，走路左右搖晃。', tint: '#ffd84d' },
   { id: 'panda', label: '🐼 胖達', emoji: '🐼', name: '胖達', price: 800, kind: 'procedural', builder: 'panda', blurb: '圓滾滾的熊貓，走起路來一晃一晃。', tint: '#e8e8e8' },
   { id: 'dino', label: '🦖 小恐龍', emoji: '🦖', name: '小恐龍', price: 1000, kind: 'procedural', builder: 'dino', blurb: '背上有橘色尖刺，尾巴大力甩動。', tint: '#6cc070' },
