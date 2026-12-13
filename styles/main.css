@@ -575,7 +575,7 @@ button {
     0 0 0 1px oklch(0.32 0.05 50 / 0.12),
     0 8px 24px -4px oklch(0.2 0.04 50 / 0.16),
     0 24px 56px -12px oklch(0.16 0.04 50 / 0.25);
-  backdrop-filter: blur(20px);
+  /* 卡片底色 97% 不透明、後方遮罩已模糊，不再重複套一層 backdrop-filter */
   padding: 24px;
   color: var(--text-primary);
   display: flex;

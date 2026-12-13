@@ -433,6 +433,7 @@ export class QuizUI {
       if (!backdrop) return;
 
       backdrop.classList.add('peeking');
+      this.callbacks.onPeekToggle?.(true);
       let peekBanner = document.getElementById('peek-banner');
       if (!peekBanner) {
         peekBanner = document.createElement('button');
@@ -448,6 +449,8 @@ export class QuizUI {
           this._peekTimer = null;
         }
         backdrop.classList.remove('peeking');
+        // 視窗若已關閉（backdrop 已移除），由 onModalToggle 接手，不再改繪製模式
+        if (backdrop.isConnected) this.callbacks.onPeekToggle?.(false);
         if (peekBanner && peekBanner.parentNode) {
           peekBanner.remove();
         }

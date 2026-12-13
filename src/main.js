@@ -41,13 +41,23 @@ let engine = null;
 const splash = new SplashScreen({
   onEnter: () => {
     soundEngine.playPortal();
-    if (engine) engine.setPaused(false);
+    if (engine) {
+      engine.setPaused(false);
+      engine.setRenderMode('full');
+    }
   },
 });
 
 const quizUI = new QuizUI({
   onModalToggle: (isOpen) => {
-    if (engine) engine.setPaused(isOpen);
+    if (engine) {
+      engine.setPaused(isOpen);
+      engine.setRenderMode(isOpen ? 'background' : 'full');
+    }
+  },
+  // 「觀看動作」會暫時露出清晰的 3D 場景，這段期間恢復全速
+  onPeekToggle: (isPeeking) => {
+    if (engine) engine.setRenderMode(isPeeking ? 'full' : 'background');
   },
   onProgressChange: (state) => {
     if (engine) engine.syncClearedStalls(state.clearedStalls);
@@ -112,16 +122,13 @@ engine = new GameEngine3D(container, {
       btn.setAttribute('aria-selected', String(zoneId === id));
     });
   },
+  // 引擎每一幀都會呼叫：文字有變才寫入 DOM，避免按鈕不斷重新排版
   onProximityChange: (nearestStall, nearPortal) => {
-    if (nearPortal) {
-      interactFab.classList.remove('hidden');
-      interactFabLabel.textContent = nearPortal.fabLabel || '切換區域 (E)';
-    } else if (nearestStall) {
-      interactFab.classList.remove('hidden');
-      interactFabLabel.textContent = `開啟 ${nearestStall.name} (E)`;
-    } else {
-      interactFab.classList.add('hidden');
-    }
+    let label = null;
+    if (nearPortal) label = nearPortal.fabLabel || '切換區域 (E)';
+    else if (nearestStall) label = `開啟 ${nearestStall.name} (E)`;
+    interactFab.classList.toggle('hidden', label === null);
+    if (label !== null && interactFabLabel.textContent !== label) interactFabLabel.textContent = label;
   },
   onOpenStall: (stall) => {
     if (stall.config.kind === 'relative') {
@@ -142,6 +149,7 @@ engine = new GameEngine3D(container, {
 
 // 開場畫面還在時先鎖住移動與互動，點擊進入後由 onEnter 解除
 engine.setPaused(splash.active);
+if (splash.active) engine.setRenderMode('hidden');
 
 // 初始化 HUD 與已解鎖星號狀態
 quizUI.updateHUD();

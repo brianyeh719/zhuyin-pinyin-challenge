@@ -157,12 +157,19 @@ export class Skybox3D {
       map: texture,
       side: THREE.BackSide,
       fog: false,
-      depthTest: false,
+      depthTest: true,
       depthWrite: false,
       toneMapped: false, // 保持貼圖原本的色彩，不被 ACES 色調映射壓暗
     });
+    // 深度固定在最遠處＋排在不透明物件最後畫：被場景擋住的像素不必再算天空，畫面不變
+    material.onBeforeCompile = (shader) => {
+      shader.vertexShader = shader.vertexShader.replace(
+        '#include <project_vertex>',
+        '#include <project_vertex>\n\tgl_Position.z = gl_Position.w;'
+      );
+    };
     const dome = new THREE.Mesh(this.domeGeometry, material);
-    dome.renderOrder = -1000;
+    dome.renderOrder = 1000;
     dome.frustumCulled = false;
     dome.visible = false;
     this.group.add(dome);
