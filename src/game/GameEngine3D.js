@@ -9,9 +9,9 @@ import { soundEngine } from '../audio/soundEngine.js';
  * 兩次繪製的最短間隔（毫秒），用「跳過整數幀」的方式限制幀率，節奏才會平均。
  * full：正常遊玩（60/75Hz 螢幕每幀都畫，120Hz 以上約降到 55～72fps）
  * background：被彈窗模糊遮住時（約 30fps）
- * hidden：被開場畫面整個蓋住時（約 10fps）
+ * 另有 'hidden'：被開場畫面整個蓋住時完全不繪製，把效能留給開場動畫
  */
-const FRAME_INTERVAL_MS = { full: 13, background: 30, hidden: 95 };
+const FRAME_INTERVAL_MS = { full: 13, background: 30, hidden: Infinity };
 
 /**
  * Three.js 2.5D 遊戲主引擎
@@ -488,7 +488,7 @@ export class GameEngine3D {
       requestAnimationFrame(animate);
       // 區域過場需要流暢的鏡頭推拉，一律用全速
       const mode = this.isTransitioning ? 'full' : this.renderMode;
-      if (now - lastFrame < FRAME_INTERVAL_MS[mode]) return;
+      if (mode === 'hidden' || now - lastFrame < FRAME_INTERVAL_MS[mode]) return;
       lastFrame = now;
       const dt = Math.min(0.05, this.clock.getDelta());
       this._update(dt);

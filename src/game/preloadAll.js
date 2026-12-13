@@ -2,7 +2,7 @@
  * 開場預先載入：讓模型、背景音樂、注音發音檔與各場景的 GPU 資源在進入遊戲前就準備好。
  *
  * 進度掛在 three 的 DefaultLoadingManager 上（開場畫面本來就在看它），所以 SplashScreen 不必認識這個模組：
- * 先掛一個「閘門」項目，全部做完才結束，開場畫面在那之前不會出現「點擊進入」。
+ * 先用 holdLoading() 掛一個「閘門」項目，preloadAll 全部做完才結束，開場畫面在那之前不會出現「點擊進入」。
  * 任何一項失敗或逾時都只略過（遊戲中仍會照原本的方式按需載入），不會把玩家卡住。
  */
 import * as THREE from 'three';
@@ -17,6 +17,7 @@ THREE.Cache.enabled = true;
 const GATE = 'preload:gate';
 const ITEM_TIMEOUT_MS = 60000;
 const QUIET_MS = 200;
+const SLICE_MS = 8; // 每次連續佔用主執行緒的目標上限
 const ZONES = ['learning', 'nightmarket', 'reunion'];
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -41,11 +42,11 @@ async function waitForModels() {
 }
 
 /**
- * 每個場景各完整畫一次，先把著色器編譯好、貼圖與模型傳上 GPU，第一次切換場景才不會頓住。
- * 每一輪在同一個同步區塊內畫完並還原目前場景，玩家看不到任何變化。
+ * 暫時把某個場景的東西全部打開，執行 fn（必須是同步的），再還原成目前場景。
+ * 整段在同一個同步區塊內完成，玩家看不到任何變化。
  */
-function warmUpZone(engine, zoneId) {
-  const { renderer, scene, camera, world, skybox } = engine;
+function withZone(engine, zoneId, fn) {
+  const { scene, camera, world, skybox } = engine;
   const restore = [];
   world.setActiveZone(zoneId);
   skybox.setZone(zoneId);
@@ -58,7 +59,7 @@ function warmUpZone(engine, zoneId) {
     o.frustumCulled = false;
   });
   try {
-    renderer.render(scene, camera);
+    return fn();
   } finally {
     restore.forEach(([o, visible, culled]) => {
       o.visible = visible;
@@ -67,13 +68,59 @@ function warmUpZone(engine, zoneId) {
     world.setActiveZone(engine.activeZone);
     skybox.setZone(engine.activeZone);
     skybox.update(0, camera);
-    renderer.render(scene, camera);
   }
+}
+
+/** 貼圖一張一張傳上 GPU，中間讓出主執行緒 */
+async function uploadTextures({ renderer, scene }) {
+  const textures = new Set();
+  scene.traverse((o) => {
+    [o.material ?? []].flat().forEach((m) => {
+      Object.values(m).forEach((v) => {
+        if (v?.isTexture && v.image) textures.add(v);
+      });
+    });
+  });
+  let sliceStart = performance.now();
+  for (const texture of textures) {
+    renderer.initTexture(texture);
+    if (performance.now() - sliceStart > SLICE_MS) {
+      await sleep(16);
+      sliceStart = performance.now();
+    }
+  }
+}
+
+/**
+ * 等顯示卡在背景把著色器編譯完（瀏覽器不支援平行編譯時會立刻通過）。
+ * 不用 renderer.compileAsync：它遇到部分材質會丟出例外、Promise 永遠不結束。
+ */
+async function waitForShaders(renderer, maxMs = 10000) {
+  const start = performance.now();
+  while (renderer.info.programs.some((p) => !p.isReady()) && performance.now() - start < maxMs) {
+    await sleep(30);
+  }
+}
+
+/** 先非同步編譯著色器，再完整畫一次把模型傳上 GPU，第一次切換場景才不會頓住 */
+async function warmUpZone(engine, zoneId) {
+  const { renderer, scene, camera } = engine;
+  await sleep(30); // 讓開場畫面的進度條與動畫有機會更新
+  withZone(engine, zoneId, () => renderer.compile(scene, camera)); // 只送出編譯，不在這裡等
+  await waitForShaders(renderer);
+  await uploadTextures(engine);
+  await sleep(30);
+  withZone(engine, zoneId, () => renderer.render(scene, camera));
+  renderer.render(scene, camera); // 畫布停在目前場景
+}
+
+/** 在任何資源開始載入前呼叫，讓進度維持「尚未完成」直到 preloadAll 結束 */
+export function holdLoading() {
+  THREE.DefaultLoadingManager.itemStart(GATE);
 }
 
 export function preloadAll({ engine, bgm, sfx }) {
   const manager = THREE.DefaultLoadingManager;
-  manager.itemStart(GATE);
 
   const run = async () => {
     // 商店裡的角色與寵物（場景本身的模型在建立引擎時就開始載入了）
@@ -88,10 +135,7 @@ export function preloadAll({ engine, bgm, sfx }) {
     ]);
 
     for (const zoneId of ZONES) {
-      await track(`preload:zone-${zoneId}`, (async () => {
-        await sleep(30); // 讓開場畫面的進度條有機會更新
-        warmUpZone(engine, zoneId);
-      })());
+      await track(`preload:zone-${zoneId}`, warmUpZone(engine, zoneId));
     }
   };
 

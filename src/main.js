@@ -1,5 +1,5 @@
 import { GameEngine3D } from './game/GameEngine3D.js';
-import { preloadAll } from './game/preloadAll.js';
+import { preloadAll, holdLoading } from './game/preloadAll.js';
 import { getSkin } from './data/skinCatalog.js';
 import { SkinInventory } from './data/skinInventory.js';
 import { PET_CATALOG, DEFAULT_PET_ID } from './data/petCatalog.js';
@@ -110,180 +110,189 @@ const reunionUI = new ReunionUI({
   },
 });
 
-engine = new GameEngine3D(container, {
-  transition: new ZoneTransition(), // 區域切換的過場動畫（不傳就是立即切換）
-  onZoneChange: (zoneId) => {
-    bgmManager.playZone(zoneId);
-    [
-      [btnZoneLearning, 'learning'],
-      [btnZoneNightmarket, 'nightmarket'],
-      [btnZoneReunion, 'reunion'],
-    ].forEach(([btn, id]) => {
-      btn.classList.toggle('active', zoneId === id);
-      btn.setAttribute('aria-selected', String(zoneId === id));
-    });
-  },
-  // 引擎每一幀都會呼叫：文字有變才寫入 DOM，避免按鈕不斷重新排版
-  onProximityChange: (nearestStall, nearPortal) => {
-    let label = null;
-    if (nearPortal) label = nearPortal.fabLabel || '切換區域 (E)';
-    else if (nearestStall) label = `開啟 ${nearestStall.name} (E)`;
-    interactFab.classList.toggle('hidden', label === null);
-    if (label !== null && interactFabLabel.textContent !== label) interactFabLabel.textContent = label;
-  },
-  onOpenStall: (stall) => {
-    if (stall.config.kind === 'relative') {
-      reunionUI.open(stall.config);
-    } else if (stall.id === 'gold_pan') {
-      quizUI.openGoldPanning();
-    } else if (stall.id === 'zhuyin_board') {
-      quizUI.openCompendium('initials');
-    } else if (stall.id === 'combo_lab') {
-      quizUI.openComboLab();
-    } else if (stall.id === 'tone_desk') {
-      quizUI.openToneDesk();
-    } else {
-      quizUI.openStallChallenge(stall.config);
-    }
-  },
-});
+// 以下是需要 3D 引擎的部分
+async function startGame() {
+  // 建立 3D 場景很吃主執行緒與顯示卡，等開場動畫播完再開始，動畫才會順
+  holdLoading(); // 這段等待期間，載入進度不能被當成「已經載完」
+  await splash.introDone();
 
-// 開場畫面還在時先鎖住移動與互動，點擊進入後由 onEnter 解除
-engine.setPaused(splash.active);
-if (splash.active) engine.setRenderMode('hidden');
+  engine = new GameEngine3D(container, {
+    transition: new ZoneTransition(), // 區域切換的過場動畫（不傳就是立即切換）
+    onZoneChange: (zoneId) => {
+      bgmManager.playZone(zoneId);
+      [
+        [btnZoneLearning, 'learning'],
+        [btnZoneNightmarket, 'nightmarket'],
+        [btnZoneReunion, 'reunion'],
+      ].forEach(([btn, id]) => {
+        btn.classList.toggle('active', zoneId === id);
+        btn.setAttribute('aria-selected', String(zoneId === id));
+      });
+    },
+    // 引擎每一幀都會呼叫：文字有變才寫入 DOM，避免按鈕不斷重新排版
+    onProximityChange: (nearestStall, nearPortal) => {
+      let label = null;
+      if (nearPortal) label = nearPortal.fabLabel || '切換區域 (E)';
+      else if (nearestStall) label = `開啟 ${nearestStall.name} (E)`;
+      interactFab.classList.toggle('hidden', label === null);
+      if (label !== null && interactFabLabel.textContent !== label) interactFabLabel.textContent = label;
+    },
+    onOpenStall: (stall) => {
+      if (stall.config.kind === 'relative') {
+        reunionUI.open(stall.config);
+      } else if (stall.id === 'gold_pan') {
+        quizUI.openGoldPanning();
+      } else if (stall.id === 'zhuyin_board') {
+        quizUI.openCompendium('initials');
+      } else if (stall.id === 'combo_lab') {
+        quizUI.openComboLab();
+      } else if (stall.id === 'tone_desk') {
+        quizUI.openToneDesk();
+      } else {
+        quizUI.openStallChallenge(stall.config);
+      }
+    },
+  });
 
-// 初始化 HUD 與已解鎖星號狀態
-quizUI.updateHUD();
-engine.syncClearedStalls(quizUI.state.clearedStalls);
-engine.syncClearedRelatives(reunionUI.cleared);
-engine.setZone('learning');
-engine.start();
-// 模型、音樂、發音檔與三個場景都準備好之後，開場畫面才會開放進入
-preloadAll({ engine, bgm: bgmManager, sfx: soundEngine });
+  // 開場畫面還在時先鎖住移動與互動，點擊進入後由 onEnter 解除
+  engine.setPaused(splash.active);
+  if (splash.active) engine.setRenderMode('hidden');
 
-// 區域切換按鈕
-btnZoneLearning.onclick = () => {
-  soundEngine.playPortal();
-  engine.travelToZone('learning');
-};
+  // 初始化 HUD 與已解鎖星號狀態
+  quizUI.updateHUD();
+  engine.syncClearedStalls(quizUI.state.clearedStalls);
+  engine.syncClearedRelatives(reunionUI.cleared);
+  engine.setZone('learning');
+  engine.start();
+  // 模型、音樂、發音檔與三個場景都準備好之後，開場畫面才會開放進入
+  preloadAll({ engine, bgm: bgmManager, sfx: soundEngine });
 
-btnZoneNightmarket.onclick = () => {
-  soundEngine.playPortal();
-  engine.travelToZone('nightmarket');
-};
+  // 區域切換按鈕
+  btnZoneLearning.onclick = () => {
+    soundEngine.playPortal();
+    engine.travelToZone('learning');
+  };
 
-btnZoneReunion.onclick = () => {
-  soundEngine.playPortal();
-  engine.travelToZone('reunion');
-};
+  btnZoneNightmarket.onclick = () => {
+    soundEngine.playPortal();
+    engine.travelToZone('nightmarket');
+  };
 
-// 頂部進度開啟圖鑑／護照
-btnGoldBook.onclick = () => {
-  soundEngine.playClick();
-  quizUI.openCompendium('initials');
-};
+  btnZoneReunion.onclick = () => {
+    soundEngine.playPortal();
+    engine.travelToZone('reunion');
+  };
 
-document.getElementById('btn-reunion-log').onclick = () => {
-  soundEngine.playClick();
-  reunionUI.openLog();
-};
+  // 頂部進度開啟圖鑑／護照
+  btnGoldBook.onclick = () => {
+    soundEngine.playClick();
+    quizUI.openCompendium('initials');
+  };
 
-btnPassport.onclick = () => {
-  soundEngine.playClick();
-  quizUI.openNightMarketPassport();
-};
+  document.getElementById('btn-reunion-log').onclick = () => {
+    soundEngine.playClick();
+    reunionUI.openLog();
+  };
 
-// 角色商店：以積分購買並裝備皮膚
-const skinLabelEl = document.getElementById('hud-skin-label');
-const skinInventory = new SkinInventory();
+  btnPassport.onclick = () => {
+    soundEngine.playClick();
+    quizUI.openNightMarketPassport();
+  };
 
-function applySkin(skin) {
-  if (!skin) return;
-  if (skinLabelEl) skinLabelEl.textContent = skin.name;
-  engine.setCharacterSkin(skin.id);
+  // 角色商店：以積分購買並裝備皮膚
+  const skinLabelEl = document.getElementById('hud-skin-label');
+  const skinInventory = new SkinInventory();
+
+  function applySkin(skin) {
+    if (!skin) return;
+    if (skinLabelEl) skinLabelEl.textContent = skin.name;
+    engine.setCharacterSkin(skin.id);
+  }
+
+  // 寵物：同一套擁有／裝備邏輯，存檔鍵分開
+  const petInventory = new SkinInventory({
+    catalog: PET_CATALOG,
+    storageKey: 'zhuyin_pet_inventory_v1',
+    defaultId: DEFAULT_PET_ID,
+  });
+  const applyPet = (pet) => engine.setPet(pet.id);
+
+  const skinShop = new SkinShopUI({
+    quizUI,
+    inventory: skinInventory,
+    onEquip: applySkin,
+    petInventory,
+    onEquipPet: applyPet,
+  });
+
+  // 還原上次帶著的寵物（引擎預設就是小螃蟹）
+  engine.setPet(petInventory.equipped);
+
+  // 還原上次裝備的皮膚（預設角色不需重新載入）
+  if (skinInventory.equipped !== 'boy') applySkin(getSkin(skinInventory.equipped));
+  else if (skinLabelEl) skinLabelEl.textContent = getSkin('boy').name;
+
+  btnSkin.onclick = () => {
+    soundEngine.playClick();
+    skinShop.open();
+  };
+
+  // 視角控制列
+  document.getElementById('btn-cam-left').onclick = () => {
+    soundEngine.playClick();
+    engine.adjustCamera(0.32, 0, 0);
+  };
+  document.getElementById('btn-cam-right').onclick = () => {
+    soundEngine.playClick();
+    engine.adjustCamera(-0.32, 0, 0);
+  };
+  document.getElementById('btn-cam-up').onclick = () => {
+    soundEngine.playClick();
+    engine.adjustCamera(0, 0.12, 0);
+  };
+  document.getElementById('btn-cam-down').onclick = () => {
+    soundEngine.playClick();
+    engine.adjustCamera(0, -0.12, 0);
+  };
+  document.getElementById('btn-cam-in').onclick = () => {
+    soundEngine.playClick();
+    engine.adjustCamera(0, 0, -2.0);
+  };
+  document.getElementById('btn-cam-out').onclick = () => {
+    soundEngine.playClick();
+    engine.adjustCamera(0, 0, 2.0);
+  };
+  document.getElementById('btn-cam-reset').onclick = () => {
+    soundEngine.playClick();
+    engine.resetCamera();
+  };
+
+
+  // 浮動互動鈕
+  interactFab.onclick = () => {
+    engine.interactNearest();
+  };
+
+  // 虛擬方向鍵控制
+  document.querySelectorAll('.dpad-btn').forEach((btn) => {
+    const dx = Number(btn.dataset.x || 0);
+    const dz = Number(btn.dataset.z || 0);
+
+    const press = (e) => {
+      e.preventDefault();
+      engine.setVirtualInput(dx, dz);
+    };
+    const release = (e) => {
+      e.preventDefault();
+      engine.setVirtualInput(0, 0);
+    };
+
+    btn.addEventListener('mousedown', press);
+    btn.addEventListener('mouseup', release);
+    btn.addEventListener('mouseleave', release);
+    btn.addEventListener('touchstart', press, { passive: false });
+    btn.addEventListener('touchend', release, { passive: false });
+  });
 }
 
-// 寵物：同一套擁有／裝備邏輯，存檔鍵分開
-const petInventory = new SkinInventory({
-  catalog: PET_CATALOG,
-  storageKey: 'zhuyin_pet_inventory_v1',
-  defaultId: DEFAULT_PET_ID,
-});
-const applyPet = (pet) => engine.setPet(pet.id);
-
-const skinShop = new SkinShopUI({
-  quizUI,
-  inventory: skinInventory,
-  onEquip: applySkin,
-  petInventory,
-  onEquipPet: applyPet,
-});
-
-// 還原上次帶著的寵物（引擎預設就是小螃蟹）
-engine.setPet(petInventory.equipped);
-
-// 還原上次裝備的皮膚（預設角色不需重新載入）
-if (skinInventory.equipped !== 'boy') applySkin(getSkin(skinInventory.equipped));
-else if (skinLabelEl) skinLabelEl.textContent = getSkin('boy').name;
-
-btnSkin.onclick = () => {
-  soundEngine.playClick();
-  skinShop.open();
-};
-
-// 視角控制列
-document.getElementById('btn-cam-left').onclick = () => {
-  soundEngine.playClick();
-  engine.adjustCamera(0.32, 0, 0);
-};
-document.getElementById('btn-cam-right').onclick = () => {
-  soundEngine.playClick();
-  engine.adjustCamera(-0.32, 0, 0);
-};
-document.getElementById('btn-cam-up').onclick = () => {
-  soundEngine.playClick();
-  engine.adjustCamera(0, 0.12, 0);
-};
-document.getElementById('btn-cam-down').onclick = () => {
-  soundEngine.playClick();
-  engine.adjustCamera(0, -0.12, 0);
-};
-document.getElementById('btn-cam-in').onclick = () => {
-  soundEngine.playClick();
-  engine.adjustCamera(0, 0, -2.0);
-};
-document.getElementById('btn-cam-out').onclick = () => {
-  soundEngine.playClick();
-  engine.adjustCamera(0, 0, 2.0);
-};
-document.getElementById('btn-cam-reset').onclick = () => {
-  soundEngine.playClick();
-  engine.resetCamera();
-};
-
-
-// 浮動互動鈕
-interactFab.onclick = () => {
-  engine.interactNearest();
-};
-
-// 虛擬方向鍵控制
-document.querySelectorAll('.dpad-btn').forEach((btn) => {
-  const dx = Number(btn.dataset.x || 0);
-  const dz = Number(btn.dataset.z || 0);
-
-  const press = (e) => {
-    e.preventDefault();
-    engine.setVirtualInput(dx, dz);
-  };
-  const release = (e) => {
-    e.preventDefault();
-    engine.setVirtualInput(0, 0);
-  };
-
-  btn.addEventListener('mousedown', press);
-  btn.addEventListener('mouseup', release);
-  btn.addEventListener('mouseleave', release);
-  btn.addEventListener('touchstart', press, { passive: false });
-  btn.addEventListener('touchend', release, { passive: false });
-});
+startGame();

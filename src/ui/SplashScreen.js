@@ -99,6 +99,17 @@ export class SplashScreen {
     this._raf = requestAnimationFrame((now) => this._tick(now));
   }
 
+  /** 開場的進場動畫（標題、按鈕）播完時 resolve；呼叫端可以等它播完再做吃效能的初始化 */
+  introDone(timeoutMs = 3000) {
+    if (!this.active || !this.root.getAnimations) return Promise.resolve();
+    // 只等會結束的動畫，星星、燈籠那些循環動畫不算
+    const intro = this.root
+      .getAnimations({ subtree: true })
+      .filter((a) => Number.isFinite(a.effect?.getComputedTiming().endTime))
+      .map((a) => a.finished);
+    return Promise.race([Promise.allSettled(intro), new Promise((resolve) => setTimeout(resolve, timeoutMs))]);
+  }
+
   /* ---------- 載入進度 ---------- */
 
   _watchLoading(manager) {
