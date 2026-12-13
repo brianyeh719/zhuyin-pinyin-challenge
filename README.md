@@ -50,6 +50,12 @@ npm run dev
 - 輕聲的點統一寫在注音前面（˙ㄗ），和雙拼積木實驗桌一致。
 - 過年圍爐的注音鍵盤也把 ㄧ ㄨ ㄩ 獨立成「介母」一組。
 
+## 店員站位（Stall3D）
+- 攤位／桌子旁的店員（夜市 14 個小吃攤、九份學堂的注音黑板與聲調桌）**站在攤位的左／右側邊**，不再站在桌子裡面，也不與攤位本體、桌板、棚頂重疊。原因：攤位模型的桌板在正中間，店員站在桌面上會穿過去；站到桌後又會被棚頂擋住（鏡頭是斜上方俯視），所以改站到側邊，微微轉向攤位顧攤。
+- 預設站在「離場景中線較遠的那一側」（左半邊的攤位站左側、右半邊站右側），相鄰兩攤之間的空隙剛好容得下一位店員，各排攤位也不會互相擠在一起。想指定哪一側，在 `stallsData.js` 的攤位物件加 `vendorSide: -1`（左）或 `vendorSide: 1`（右）。
+- 站位由 `Stall3D._computeVendorSlot()` 依「攤位縮放後的寬度」與「店員模型寬度」算出，換攤位大小（`STALL_BODY_HEIGHT`／`STALL_BOARD_HEIGHT`）或店員模型（`VENDOR_MODEL_HEIGHT`）時會一起跟著動；`VENDOR_GAP` 是店員與攤位邊緣的空隙、`VENDOR_TURN` 是轉向角度。
+- 店員自己有碰撞盒（`Stall3D.getExtraColliders()`，由 `World3D` 與攤位本體的碰撞盒一起登記），玩家不會穿過店員；點擊感應區也把店員包進去，點店員一樣會開啟該攤位。沒有店員的攤位（娃娃機、打彈珠、撈魚、淘金台、雙拼積木桌）不受影響。
+
 ## 材質與貼圖（surfaceTextures／modelMaterials）
 - `src/game/surfaceTextures.js`：程式繪製、可無縫平鋪的表面材質庫（紅漆、藍琉璃瓦、灰泥、石磚、木紋、岩石、蘆葦、金屬水溝蓋、紅織錦、紅牆、細緻布料凹凸），每種同時有顏色貼圖與凹凸貼圖；貼圖與材質依參數快取共用，第一次使用才繪製。`surfaceMaterial(kind, opts)` 取得材質，`texturedBox / cylinderUV` 讓貼圖密度不受方塊大小影響，`addBumpFromMap` 替既有地板貼圖補凹凸。
 - `src/game/modelMaterials.js`：GLB 模型載入後由 `AssetLoader3D`（以及 `Player3D` 載入角色時）呼叫一次，在原本的色票貼圖上疊一層表面顆粒細節（以模型自身座標三向投影，骨架動畫與旋轉時不會游動）。想調整強度／密度改 `DEFAULT_DETAIL`；針對特定模型／材質客製寫在 `OVERRIDES`（目前有海綿夥伴的孔洞）。

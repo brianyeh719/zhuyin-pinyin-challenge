@@ -404,7 +404,7 @@ export class World3D {
       const stall = new Stall3D(cfg, idx);
       g.add(stall.group);
       this.stallsByZone.learning.push(stall);
-      colliders.push(stall.getCollider());
+      colliders.push(stall.getCollider(), ...stall.getExtraColliders());
     });
 
     // 場景邊緣的木柵欄；溪水流出柵欄的地方留缺口（缺口只開在水面上，兩岸仍是柵欄）
@@ -470,7 +470,7 @@ export class World3D {
       const stall = new Stall3D(cfg, idx);
       g.add(stall.group);
       this.stallsByZone.nightmarket.push(stall);
-      colliders.push(stall.getCollider());
+      colliders.push(stall.getCollider(), ...stall.getExtraColliders());
     });
 
     // 場景邊緣的朱紅欄杆

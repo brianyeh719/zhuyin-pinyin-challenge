@@ -6,6 +6,7 @@ import {
   createGlowHaloTexture,
 } from './textureUtils.js';
 import { surfaceMaterial } from './surfaceTextures.js';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
 let sharedGlowTex = null;
 function getGlowTexture() {
@@ -21,6 +22,47 @@ const VENDOR_MODELS = [
   '/models/character-female-c.glb',
   '/models/character-male-c.glb',
 ];
+
+// ───────── 店員站位 ─────────
+// 攤位模型（stall-red / stall-green）原始尺寸：高 1.24、寬深各 1.0（棚頂最寬）。
+// 桌面板在中間，深度約 0.64，棚頂離地約 0.65 倍高。
+// 店員站在桌子正中間會穿過桌板；站到桌後又會被棚頂擋住（鏡頭是斜上方俯視），
+// 所以店員改站在攤位「側邊」，完全離開攤位與桌子的範圍。
+const STALL_MODEL_HEIGHT = 1.24;
+const STALL_BODY_HEIGHT = 3.9; // 夜市小吃攤的縮放後高度
+const STALL_BOARD_HEIGHT = 3.4; // 九份學堂注音黑板／聲調桌的縮放後高度
+
+// 店員模型（Kenney mini-characters）在模型原始單位下的實測值：寬 0.77（含雙手，半寬 0.38），高度各不相同
+const VENDOR_MODEL_HALF_WIDTH = 0.38;
+const VENDOR_MODEL_HEIGHT = {
+  '/models/character-female-b.glb': 0.72,
+  '/models/character-male-b.glb': 0.66,
+  '/models/character-female-c.glb': 0.78,
+  '/models/character-male-c.glb': 0.79,
+};
+const VENDOR_GAP = 0.1; // 店員雙手與攤位邊緣之間的空隙
+const VENDOR_HALF_DEPTH = 0.8; // 做互動／慶祝動作時前後的最大幅度（實測 0.76 左右）
+const VENDOR_TURN = 0.4; // 店員微微轉向攤位（弧度），看起來是在顧攤而不是呆站
+const VENDOR_COLLIDER_HALF = { x: 0.6, z: 0.45 }; // 店員的碰撞盒（玩家不會穿過店員）
+
+// 沒有店員的攤位類型
+const NO_VENDOR_ANIMS = new Set(['claw_grab', 'pinball_launch', 'fish_scoop', 'gold_pan', 'combo_lab']);
+
+/** 這個攤位的店員規格（模型、身高、攤位縮放後高度）；沒有店員的攤位回傳 null */
+function getVendorSpec(animType, index) {
+  if (animType === 'zhuyin_board') {
+    return { url: '/models/character-female-b.glb', targetHeight: 1.8, stallHeight: STALL_BOARD_HEIGHT };
+  }
+  if (animType === 'tone_desk') {
+    return { url: '/models/character-male-c.glb', targetHeight: 1.8, stallHeight: STALL_BOARD_HEIGHT };
+  }
+  if (NO_VENDOR_ANIMS.has(animType)) return null;
+  return {
+    url: VENDOR_MODELS[index % VENDOR_MODELS.length],
+    targetHeight: 1.85,
+    stallHeight: STALL_BODY_HEIGHT,
+  };
+}
 
 const FOOD_MODEL_MAP = {
   boba: [
@@ -120,6 +162,8 @@ export class Stall3D {
     this.particleGroup = new THREE.Group();
     this.group.add(this.particleGroup);
 
+    this.vendorSlot = this._computeVendorSlot();
+
     this._buildShell();
     this._loadArtAssets();
   }
@@ -133,6 +177,51 @@ export class Stall3D {
       minZ: this.config.worldZ - hd,
       maxZ: this.config.worldZ + hd,
     };
+  }
+
+  /** 攤位主體以外的碰撞盒（目前只有站在攤位側邊的店員）；沒有店員就是空陣列 */
+  getExtraColliders() {
+    const slot = this.vendorSlot;
+    if (!slot) return [];
+    const cx = this.config.worldX + slot.x;
+    const cz = this.config.worldZ + slot.z;
+    return [
+      {
+        minX: cx - VENDOR_COLLIDER_HALF.x,
+        maxX: cx + VENDOR_COLLIDER_HALF.x,
+        minZ: cz - VENDOR_COLLIDER_HALF.z,
+        maxZ: cz + VENDOR_COLLIDER_HALF.z,
+      },
+    ];
+  }
+
+  /**
+   * 店員站的位置（相對攤位中心）。站在攤位的左／右側邊，緊貼著攤位外緣、完全不碰到攤位或桌子。
+   * 預設往「離場景中線較遠的那一側」站：相鄰兩攤之間的空隙剛好容得下一位店員，
+   * 左右兩排攤位也各自把店員放在外側，不會互相擠在一起。想指定哪一側，在攤位資料加 vendorSide: -1（左）或 1（右）。
+   */
+  _computeVendorSlot() {
+    const spec = getVendorSpec(this.animType, this.index);
+    if (!spec) return null;
+    const modelHeight = VENDOR_MODEL_HEIGHT[spec.url] ?? 0.75;
+    const halfWidth = (VENDOR_MODEL_HALF_WIDTH * spec.targetHeight) / modelHeight;
+    const stallHalf = (0.5 * spec.stallHeight) / STALL_MODEL_HEIGHT;
+    const side = this.config.vendorSide ?? (this.config.worldX < 0 ? -1 : 1);
+    return {
+      ...spec,
+      side,
+      halfWidth,
+      halfDepth: VENDOR_HALF_DEPTH,
+      x: side * (stallHalf + VENDOR_GAP + halfWidth),
+      z: 0,
+    };
+  }
+
+  /** 把載入好的店員模型放到站位上，並微微轉向攤位 */
+  _placeVendor(vendorObj) {
+    const slot = this.vendorSlot;
+    vendorObj.position.set(slot.x, 0, slot.z);
+    vendorObj.rotation.y = -slot.side * VENDOR_TURN;
   }
 
   getInteractPoint() {
@@ -250,10 +339,17 @@ export class Stall3D {
     this.bubbleSprite.visible = false;
     this.group.add(this.bubbleSprite);
 
-    // 5. Raycast 點擊感應區
-    const hitGeo = new THREE.BoxGeometry(this.width, 4.0, this.depth);
+    // 5. Raycast 點擊感應區（攤位一個方塊；店員站在側邊時再合併一個方塊，點店員也能開啟攤位）
+    const HIT_CENTER_Y = 2.0;
+    let hitGeo = new THREE.BoxGeometry(this.width, 4.0, this.depth);
+    if (this.vendorSlot) {
+      const v = this.vendorSlot;
+      const vendorHit = new THREE.BoxGeometry(v.halfWidth * 2, 2.2, v.halfDepth * 2);
+      vendorHit.translate(v.x, 1.1 - HIT_CENTER_Y, v.z);
+      hitGeo = mergeGeometries([hitGeo, vendorHit]) || hitGeo;
+    }
     this.hitMesh = new THREE.Mesh(hitGeo, new THREE.MeshBasicMaterial({ visible: false }));
-    this.hitMesh.position.y = 2.0;
+    this.hitMesh.position.y = HIT_CENTER_Y;
     this.hitMesh.userData.stallId = this.id;
     this.group.add(this.hitMesh);
   }
@@ -315,7 +411,7 @@ export class Stall3D {
     const stallUrl =
       this.index % 2 === 0 ? '/assets3d/town/stall-red.glb' : '/assets3d/town/stall-green.glb';
     const { object: stallObj } = await assetLoader.createInstance(stallUrl, {
-      targetHeight: 3.9,
+      targetHeight: STALL_BODY_HEIGHT,
     });
     // 旋轉 90° 使正面敞開朝向 +Z 廣場與鏡頭
     stallObj.rotation.y = Math.PI / 2;
@@ -340,12 +436,11 @@ export class Stall3D {
     glow.position.set(0, 1.9, 0.1);
     this.bodyGroup.add(glow);
 
-    // 4. 精緻 3D 骨架動畫店員（Kenney Mini-Characters）
-    const vendorUrl = VENDOR_MODELS[this.index % VENDOR_MODELS.length];
-    const { object: vendorObj, animations } = await assetLoader.createInstance(vendorUrl, {
-      targetHeight: 1.85,
+    // 4. 精緻 3D 骨架動畫店員（Kenney Mini-Characters），站在攤位側邊（站位見 _computeVendorSlot）
+    const { object: vendorObj, animations } = await assetLoader.createInstance(this.vendorSlot.url, {
+      targetHeight: this.vendorSlot.targetHeight,
     });
-    vendorObj.position.set(0, 0, -0.58);
+    this._placeVendor(vendorObj);
     this.bodyGroup.add(vendorObj);
 
     if (animations.length > 0) {
@@ -483,15 +578,15 @@ export class Stall3D {
 
   async _loadZhuyinBoardStation() {
     const { object: table } = await assetLoader.createInstance('/assets3d/town/stall-green.glb', {
-      targetHeight: 3.4,
+      targetHeight: STALL_BOARD_HEIGHT,
     });
     table.rotation.y = Math.PI / 2;
     this.bodyGroup.add(table);
 
-    const { object: vendor } = await assetLoader.createInstance('/models/character-female-b.glb', {
-      targetHeight: 1.8,
+    const { object: vendor } = await assetLoader.createInstance(this.vendorSlot.url, {
+      targetHeight: this.vendorSlot.targetHeight,
     });
-    vendor.position.set(0, 0, -0.5);
+    this._placeVendor(vendor);
     this.bodyGroup.add(vendor);
 
     await this._attachHangingLantern(-1.4, 2.4, 0.9);
@@ -500,15 +595,15 @@ export class Stall3D {
 
   async _loadToneDeskStation() {
     const { object: table } = await assetLoader.createInstance('/assets3d/town/stall-red.glb', {
-      targetHeight: 3.4,
+      targetHeight: STALL_BOARD_HEIGHT,
     });
     table.rotation.y = Math.PI / 2;
     this.bodyGroup.add(table);
 
-    const { object: vendor } = await assetLoader.createInstance('/models/character-male-c.glb', {
-      targetHeight: 1.8,
+    const { object: vendor } = await assetLoader.createInstance(this.vendorSlot.url, {
+      targetHeight: this.vendorSlot.targetHeight,
     });
-    vendor.position.set(0, 0, -0.5);
+    this._placeVendor(vendor);
     this.bodyGroup.add(vendor);
 
     await this._attachHangingLantern(-1.4, 2.4, 0.9);
