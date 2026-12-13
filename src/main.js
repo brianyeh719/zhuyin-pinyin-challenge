@@ -1,6 +1,7 @@
 import { GameEngine3D } from './game/GameEngine3D.js';
 import { getSkin } from './data/skinCatalog.js';
 import { SkinInventory } from './data/skinInventory.js';
+import { PET_CATALOG, DEFAULT_PET_ID } from './data/petCatalog.js';
 import { SkinShopUI } from './ui/SkinShopUI.js';
 import { QuizUI } from './ui/QuizUI.js';
 import { ReunionUI } from './ui/ReunionUI.js';
@@ -191,11 +192,24 @@ function applySkin(skin) {
   engine.setCharacterSkin(skin.id);
 }
 
+// 寵物：同一套擁有／裝備邏輯，存檔鍵分開
+const petInventory = new SkinInventory({
+  catalog: PET_CATALOG,
+  storageKey: 'zhuyin_pet_inventory_v1',
+  defaultId: DEFAULT_PET_ID,
+});
+const applyPet = (pet) => engine.setPet(pet.id);
+
 const skinShop = new SkinShopUI({
   quizUI,
   inventory: skinInventory,
   onEquip: applySkin,
+  petInventory,
+  onEquipPet: applyPet,
 });
+
+// 還原上次帶著的寵物（引擎預設就是小螃蟹）
+engine.setPet(petInventory.equipped);
 
 // 還原上次裝備的皮膚（預設角色不需重新載入）
 if (skinInventory.equipped !== 'boy') applySkin(getSkin(skinInventory.equipped));

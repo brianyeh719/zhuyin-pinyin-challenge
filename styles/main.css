@@ -1773,6 +1773,36 @@ button {
   color: var(--accent-text);
 }
 
+.shop-tabs {
+  display: flex;
+  gap: 4px;
+  align-self: flex-start;
+  width: fit-content;
+  padding: 4px;
+  margin-bottom: 12px;
+  border-radius: 12px;
+  background: var(--surface-well);
+}
+
+.shop-tab {
+  min-width: 84px;
+  min-height: 34px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.shop-tab.active {
+  background: var(--accent-solid);
+  color: var(--accent-fg);
+}
+
 .shop-layout {
   display: grid;
   grid-template-columns: minmax(230px, 280px) 1fr;

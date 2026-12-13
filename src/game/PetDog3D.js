@@ -1,8 +1,11 @@
 import * as THREE from 'three';
 import { PET_DOG_LINES } from '../data/petDogLines.js';
+import { getPet, DEFAULT_PET_ID } from '../data/petCatalog.js';
+import { createPetActor } from './PetModel.js';
 
 /**
- * 跟隨玩家的小寵物狗（程式建構模型，不需要素材檔）。
+ * 跟隨玩家的小寵物。外型與動畫在 PetModel.js，可用 setPet(id) 更換；
+ * 類別名稱沿用最早只有小狗時的 PetDog3D。
  *
  * 跟隨方式：記錄玩家走過的「腳印」，小狗沿著腳印走。玩家走得過的路一定沒有障礙物，
  * 所以小狗不需要自己的碰撞判定，也能過橋、繞過攤位。
@@ -33,8 +36,35 @@ export class PetDog3D {
     this.happyTimer = 0;
     this.bubbleTimer = 0;
     this.lastLineIndex = -1;
-    this._buildModel();
+    this.actor = null;
+    this.petId = null;
     this._buildShell();
+    this.setPet(DEFAULT_PET_ID);
+  }
+
+  /** 更換寵物；模型載入完成前保留原本那隻 */
+  async setPet(id) {
+    const pet = getPet(id);
+    if (!pet || id === this.petId) return;
+    this.petId = id;
+    this.bubbleTimer = 0;
+    this.bubble.visible = false;
+    try {
+      const actor = await createPetActor(pet);
+      if (this.petId !== id) {
+        actor.dispose(); // 載入期間又換了別隻
+        return;
+      }
+      if (this.actor) {
+        this.group.remove(this.actor.root);
+        this.actor.dispose();
+      }
+      this.actor = actor;
+      this.group.add(actor.root);
+    } catch (err) {
+      console.warn('寵物模型載入失敗:', id, err);
+      if (this.petId === id) this.petId = null; // 允許重試
+    }
   }
 
   /** 下一個影格把小狗放回玩家身邊（切換區域時呼叫） */
@@ -49,7 +79,8 @@ export class PetDog3D {
     let i = Math.floor(Math.random() * (PET_DOG_LINES.length - 1));
     if (i >= this.lastLineIndex && this.lastLineIndex >= 0) i += 1;
     this.lastLineIndex = i;
-    this._setBubble(PET_DOG_LINES[i]);
+    const sound = getPet(this.petId)?.sound || '嗨';
+    this._setBubble(PET_DOG_LINES[i].replace('{sound}', sound));
     this.bubbleTimer = BUBBLE_SECONDS;
     this.happyTimer = 1.2;
   }
@@ -154,74 +185,19 @@ export class PetDog3D {
     const happy = this.happyTimer > 0;
     if (happy) this.happyTimer -= dt;
 
-    // 對角線的腳同時擺動
-    this.legs.forEach((leg, i) => {
-      const phase = i === 0 || i === 3 ? 0 : Math.PI;
-      leg.rotation.x = Math.sin(this.gait + phase) * 0.6 * this.moveBlend;
+    this.actor?.update(dt, {
+      moving,
+      happy,
+      speed: this.speed,
+      moveBlend: this.moveBlend,
+      gait: this.gait,
+      time: this.time,
     });
-    this.tail.rotation.z = Math.sin(this.time * (happy || moving ? 16 : 6)) * (happy ? 0.8 : 0.4);
-    this.head.rotation.z = happy ? Math.sin(this.time * 9) * 0.18 : Math.sin(this.time * 1.4) * 0.05;
-    this.body.position.y =
-      (happy ? Math.abs(Math.sin(this.time * 10)) * 0.22 : 0) + Math.abs(Math.sin(this.gait)) * 0.05 * this.moveBlend;
 
     if (this.bubbleTimer > 0) {
       this.bubbleTimer -= dt;
       if (this.bubbleTimer <= 0) this.bubble.visible = false;
     }
-  }
-
-  _buildModel() {
-    const material = (color) => new THREE.MeshStandardMaterial({ color, roughness: 0.75 });
-    const tan = material(0xe0a15a);
-    const cream = material(0xfff1d6);
-    const brown = material(0x8a5530);
-    const dark = material(0x2a1a12);
-    const red = material(0xd9362b);
-
-    const box = (parent, mat, [w, h, d], [x, y, z]) => {
-      const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
-      m.position.set(x, y, z);
-      m.castShadow = true;
-      m.receiveShadow = true;
-      parent.add(m);
-      return m;
-    };
-    const joint = (parent, x, y, z) => {
-      const g = new THREE.Group();
-      g.position.set(x, y, z);
-      parent.add(g);
-      return g;
-    };
-
-    this.body = joint(this.group, 0, 0, 0);
-    box(this.body, tan, [0.46, 0.38, 0.7], [0, 0.45, -0.04]);
-    box(this.body, cream, [0.36, 0.14, 0.56], [0, 0.29, 0]);
-    box(this.body, red, [0.48, 0.09, 0.14], [0, 0.6, 0.27]); // 項圈
-    box(this.body, material(0xfde047), [0.1, 0.11, 0.04], [0, 0.52, 0.36]); // 名牌
-
-    // 頭（口鼻朝 +Z）
-    this.head = joint(this.body, 0, 0.78, 0.32);
-    box(this.head, tan, [0.52, 0.46, 0.42], [0, 0.05, 0]);
-    box(this.head, cream, [0.3, 0.2, 0.2], [0, -0.07, 0.27]);
-    box(this.head, dark, [0.12, 0.09, 0.06], [0, 0.0, 0.39]);
-    box(this.head, material(0xf2808a), [0.1, 0.03, 0.08], [0, -0.17, 0.34]); // 舌頭
-    for (const side of [-1, 1]) {
-      box(this.head, dark, [0.07, 0.09, 0.03], [side * 0.13, 0.11, 0.22]);
-      const ear = box(this.head, brown, [0.13, 0.32, 0.2], [side * 0.31, 0.08, -0.02]);
-      ear.rotation.z = side * 0.25;
-    }
-
-    // 四隻腳：左前、右前、左後、右後
-    this.legs = [[-0.15, 0.22], [0.15, 0.22], [-0.15, -0.3], [0.15, -0.3]].map(([x, z]) => {
-      const leg = joint(this.body, x, 0.3, z);
-      box(leg, tan, [0.13, 0.26, 0.14], [0, -0.11, 0]);
-      box(leg, cream, [0.14, 0.08, 0.18], [0, -0.26, 0.02]);
-      return leg;
-    });
-
-    this.tail = joint(this.body, 0, 0.6, -0.38);
-    const tail = box(this.tail, brown, [0.12, 0.36, 0.12], [0, 0.14, -0.06]);
-    tail.rotation.x = -0.45;
   }
 
   _buildShell() {

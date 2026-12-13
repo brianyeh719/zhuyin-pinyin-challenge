@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { createProceduralSkin, createFallbackWalker, disposeObject3D } from '../game/ProceduralSkins.js';
 import { createBoneWalker } from '../game/BoneRigWalker.js';
 import { assetLoader } from '../game/AssetLoader3D.js';
+import { createPetActor } from '../game/PetModel.js';
 
 /**
  * 商店用的 3D 角色預覽：獨立的小型 renderer，角色在原地循環播放走路動畫並緩慢旋轉。
@@ -47,6 +48,30 @@ export class SkinPreview {
     this._clearStage();
     this.current = skin.id;
 
+    // 寵物目錄的項目（有叫聲欄位）：和遊戲內用同一套外型與走路動畫
+    if (skin.sound) {
+      try {
+        const actor = await createPetActor(skin);
+        if (this.disposed || token !== this._token) {
+          actor.dispose();
+          return;
+        }
+        actor.root.scale.multiplyScalar(1.35); // 寵物比角色小，預覽放大一點
+        this.stage.add(actor.root);
+        let time = 0;
+        this.anim = {
+          animate: (dt) => {
+            time += dt;
+            actor.update(dt, { moving: true, happy: false, time });
+          },
+          release: () => actor.dispose(),
+        };
+      } catch {
+        // 載入失敗時保持空舞台
+      }
+      return;
+    }
+
     if (skin.kind === 'procedural') {
       const rig = createProceduralSkin(skin.builder);
       if (!rig || token !== this._token) return;
@@ -78,6 +103,7 @@ export class SkinPreview {
   }
 
   _clearStage() {
+    this.anim?.release?.();
     while (this.stage.children.length > 0) {
       const child = this.stage.children[0];
       this.stage.remove(child);

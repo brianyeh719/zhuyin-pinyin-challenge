@@ -86,7 +86,8 @@ npm run dev
 - 調整：標題與注音、天燈符號、吊燈籠在 `index.html` 的 `#splash-screen` 裡；顏色與動畫在 `styles/splash.css`（`.splash` 上的 `--sp-*` 變數）；小提醒文字與載入階段文字在 `SplashScreen.js` 的 `TIPS` / `STAGES`；山城剪影是 `public/splash/skyline.svg`（自帶窗戶閃爍動畫，可直接換成別的 SVG）。
 - 系統設定「減少動態效果」時：天燈、星空、進度光澤都不動，離場改成單純淡出。窄螢幕與矮螢幕會自動減少吊燈籠與天燈數量。
 
-## 寵物小狗（PetDog3D）
-- 一隻小狗沿著玩家走過的路跟在身後，切換區域時一起移動。玩家走遠一段距離後牠才起身，速度比玩家慢；距離與速度常數在 `PetDog3D.js` 最上方。
-- 只能用**滑鼠左鍵點擊**互動（`E` 鍵與互動鈕不會觸發），點一下會隨機說一句鼓勵或遊戲提示。
-- 程式在 `src/game/PetDog3D.js`，台詞在 `src/data/petDogLines.js`。
+## 寵物（PetDog3D）
+- 一隻寵物沿著玩家走過的路跟在身後，切換區域時一起移動。玩家走遠一段距離後牠才起身，速度比玩家慢；距離與速度常數在 `PetDog3D.js` 最上方。
+- 只能用**滑鼠左鍵點擊**互動（`E` 鍵與互動鈕不會觸發），點一下會做點擊動畫，並隨機說一句鼓勵或遊戲提示。
+- 預設寵物是小螃蟹；在商店的「寵物」分頁用積分購買其他寵物（原本的小狗免費保留）。擁有／裝備狀態存在 `zhuyin_pet_inventory_v1`。
+- 寵物清單與價格在 `src/data/petCatalog.js`，模型在 `public/models/pets/`，外型與動畫在 `src/game/PetModel.js`（使用模型自帶的 `idle` / `walk` / `dance`），台詞在 `src/data/petDogLines.js`。

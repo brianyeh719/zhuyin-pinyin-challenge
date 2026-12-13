@@ -102,7 +102,7 @@ export class GameEngine3D {
     this.skybox = new Skybox3D(this.scene); // 各場景專屬天空盒（背景色與霧色仍保留作為遠景淡出色）
     this.player = new Player3D();
     this.scene.add(this.player.group);
-    this.petDog = new PetDog3D(); // 跟隨玩家的小狗，只能用滑鼠點擊互動
+    this.petDog = new PetDog3D(); // 跟隨玩家的寵物，只能用滑鼠點擊互動
     this.scene.add(this.petDog.group);
 
     this.clock = new THREE.Clock();
@@ -204,6 +204,10 @@ export class GameEngine3D {
 
   setCharacterSkin(skinId) {
     this.player.loadSkin(skinId);
+  }
+
+  setPet(petId) {
+    this.petDog.setPet(petId);
   }
 
   _updatePointer(e) {
