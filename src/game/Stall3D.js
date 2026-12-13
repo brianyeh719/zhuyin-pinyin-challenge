@@ -224,6 +224,17 @@ export class Stall3D {
     vendorObj.rotation.y = -slot.side * VENDOR_TURN;
   }
 
+  /** 啟動店員的骨架動畫（夜市攤販與九份學堂共用）：建立 mixer、登錄所有動作並播放待機 */
+  _setupVendorAnimations(vendorObj, animations) {
+    if (animations.length === 0) return;
+    this.vendorMixer = new THREE.AnimationMixer(vendorObj);
+    animations.forEach((clip) => {
+      this.vendorActions[clip.name] = this.vendorMixer.clipAction(clip);
+    });
+    this.mixers.push(this.vendorMixer);
+    this._playVendorAction('idle');
+  }
+
   getInteractPoint() {
     return {
       x: this.config.worldX,
@@ -443,14 +454,7 @@ export class Stall3D {
     this._placeVendor(vendorObj);
     this.bodyGroup.add(vendorObj);
 
-    if (animations.length > 0) {
-      this.vendorMixer = new THREE.AnimationMixer(vendorObj);
-      animations.forEach((clip) => {
-        this.vendorActions[clip.name] = this.vendorMixer.clipAction(clip);
-      });
-      this.mixers.push(this.vendorMixer);
-      this._playVendorAction('idle');
-    }
+    this._setupVendorAnimations(vendorObj, animations);
 
     // 5. 櫃台上的專屬 3D 食物模型（y = 1.18 桌面高度）
     const foods = FOOD_MODEL_MAP[this.id] || [
@@ -583,11 +587,12 @@ export class Stall3D {
     table.rotation.y = Math.PI / 2;
     this.bodyGroup.add(table);
 
-    const { object: vendor } = await assetLoader.createInstance(this.vendorSlot.url, {
+    const { object: vendor, animations } = await assetLoader.createInstance(this.vendorSlot.url, {
       targetHeight: this.vendorSlot.targetHeight,
     });
     this._placeVendor(vendor);
     this.bodyGroup.add(vendor);
+    this._setupVendorAnimations(vendor, animations);
 
     await this._attachHangingLantern(-1.4, 2.4, 0.9);
     await this._attachHangingLantern(1.4, 2.4, 0.9);
@@ -600,11 +605,12 @@ export class Stall3D {
     table.rotation.y = Math.PI / 2;
     this.bodyGroup.add(table);
 
-    const { object: vendor } = await assetLoader.createInstance(this.vendorSlot.url, {
+    const { object: vendor, animations } = await assetLoader.createInstance(this.vendorSlot.url, {
       targetHeight: this.vendorSlot.targetHeight,
     });
     this._placeVendor(vendor);
     this.bodyGroup.add(vendor);
+    this._setupVendorAnimations(vendor, animations);
 
     await this._attachHangingLantern(-1.4, 2.4, 0.9);
     await this._attachHangingLantern(1.4, 2.4, 0.9);
