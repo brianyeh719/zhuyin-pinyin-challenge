@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { Player3D } from './Player3D.js';
+import { PetDog3D } from './PetDog3D.js';
 import { World3D } from './World3D.js';
 import { Skybox3D } from './Skybox3D.js';
 import { soundEngine } from '../audio/soundEngine.js';
@@ -101,6 +102,8 @@ export class GameEngine3D {
     this.skybox = new Skybox3D(this.scene); // 各場景專屬天空盒（背景色與霧色仍保留作為遠景淡出色）
     this.player = new Player3D();
     this.scene.add(this.player.group);
+    this.petDog = new PetDog3D(); // 跟隨玩家的小狗，只能用滑鼠點擊互動
+    this.scene.add(this.petDog.group);
 
     this.clock = new THREE.Clock();
   }
@@ -227,12 +230,20 @@ export class GameEngine3D {
     } else {
       this.renderer.domElement.style.cursor = 'default';
     }
+    if (this._isPointingAtPet()) this.renderer.domElement.style.cursor = 'pointer';
   }
 
   _onPointerClick(e) {
     if (this.isPaused || this.isTransitioning) return;
     this._updatePointer(e);
     this.raycaster.setFromCamera(this.pointer, this.camera);
+
+    // 點到小狗就只跟小狗互動（優先於它身後的攤位）
+    if (this._isPointingAtPet()) {
+      soundEngine.playClick();
+      this.petDog.speak();
+      return;
+    }
 
     const stalls = this.world.getStalls(this.activeZone);
     const hitMeshes = stalls.map((s) => s.hitMesh);
@@ -254,6 +265,11 @@ export class GameEngine3D {
     }
   }
 
+  /** 目前的 raycaster 是否指到小狗 */
+  _isPointingAtPet() {
+    return this.raycaster.intersectObject(this.petDog.hitMesh, false).length > 0;
+  }
+
   setVirtualInput(x, z) {
     this.virtualInput.x = x;
     this.virtualInput.z = z;
@@ -271,6 +287,7 @@ export class GameEngine3D {
     this.world.setActiveZone(zoneId);
     const spawn = this.world.getSpawn(zoneId);
     this.player.setPosition(spawn.x, spawn.z);
+    this.petDog.reset();
     this.pendingInteractStallId = null;
 
     // 切換天色氣氛（學習區：九份暖暮藍；夜市區：溫馨紫藍夜色）
@@ -472,6 +489,7 @@ export class GameEngine3D {
     this.player.update(dt, input, colliders, bounds, () => soundEngine.playStep());
 
     const pos = this.player.getPosition();
+    this.petDog.update(dt, pos, colliders, bounds);
     this.playerLight.position.set(pos.x, 3.4, pos.z);
 
     // 地面尋路標記更新
