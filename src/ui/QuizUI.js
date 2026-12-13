@@ -13,6 +13,9 @@ import { soundEngine } from '../audio/soundEngine.js';
 import { bgmManager } from '../audio/bgmManager.js';
 import { icon } from './icons.js';
 
+/** 攤位「顯示／隱藏注音（拼音）」的偏好：所有攤位、所有題目共用 */
+const HINT_PREF_KEY = 'zhuyin_stall_hint_v1';
+
 const findSymbolById = (id) => ALL_ZHUYIN_SYMBOLS.find((s) => s.id === id) || null;
 
 /**
@@ -31,7 +34,7 @@ export class QuizUI {
     this.selectedInitial = null;
     this.selectedMedial = null;
     this.selectedFinal = null;
-    this.showPinyinHint = true;
+    this.showStallHint = this._loadHintPref();
     this._stallQuestionIdx = {}; // 每個攤位目前進行到第幾題（依序出題，本次遊玩期間記住）
 
     this.goldMode = 'zhuyin_to_pinyin';
@@ -42,6 +45,22 @@ export class QuizUI {
     this.labMedial = ''; // 介母：ㄧ ㄨ ㄩ（可與聲母、其他韻母結合）
     this.labFinal = 'ㄞ';
     this.labTone = '3';
+  }
+
+  _loadHintPref() {
+    try {
+      return localStorage.getItem(HINT_PREF_KEY) !== 'hidden';
+    } catch {
+      return true;
+    }
+  }
+
+  _saveHintPref() {
+    try {
+      localStorage.setItem(HINT_PREF_KEY, this.showStallHint ? 'shown' : 'hidden');
+    } catch {
+      // 忽略寫入錯誤
+    }
   }
 
   _loadProgress() {
@@ -187,8 +206,7 @@ export class QuizUI {
     const toneObj = TONE_MARKS.find((t) => t.id === stallConfig.tone) || TONE_MARKS[0];
     const toneDisplay = toneObj.mark || 'ˉ';
     const isPinyinMode = stallConfig.quizMode === 'pinyin'; // true = 看注音、點選拼音；false = 看拼音、點選注音
-    this.showZhuyinHint = true;
-    const hintVisible = isPinyinMode ? this.showZhuyinHint : this.showPinyinHint;
+    const hintVisible = this.showStallHint;
 
     const highlightedTitle = (stallConfig.title || word)
       .split('')
@@ -395,14 +413,9 @@ export class QuizUI {
     document.getElementById('btn-toggle-hint').onclick = (e) => {
       soundEngine.playClick();
       const isPinyinMode = stall.quizMode === 'pinyin';
-      let visible;
-      if (isPinyinMode) {
-        this.showZhuyinHint = !this.showZhuyinHint;
-        visible = this.showZhuyinHint;
-      } else {
-        this.showPinyinHint = !this.showPinyinHint;
-        visible = this.showPinyinHint;
-      }
+      this.showStallHint = !this.showStallHint;
+      this._saveHintPref();
+      const visible = this.showStallHint;
       const hintRow = document.getElementById('pinyin-hint-row');
       hintRow.classList.toggle('hidden-hint', !visible);
       const btn = e.currentTarget;

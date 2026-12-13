@@ -4,6 +4,7 @@ import { soundEngine } from '../audio/soundEngine.js';
 import { icon } from './icons.js';
 
 const SAVE_KEY = 'zhuyin_reunion_save_v1';
+const TEXT_PREF_KEY = 'zhuyin_reunion_text_v1'; // 「顯示／隱藏文字」偏好：所有親戚共用
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
 /* ---------------- 拼音工具：數字聲調 → 聲調符號 ---------------- */
@@ -79,7 +80,7 @@ export class ReunionUI {
     this.cells = [];
     this.active = 0;
     this.mode = 'zhuyin'; // 'zhuyin' 寫注音 | 'pinyin' 寫拼音（跨題記住）
-    this.showText = false;
+    this.showText = this._loadTextPref(); // 預設顯示
     this.attempts = 0;
     this.solved = false;
     this.scoredThisOpen = false; // 這次開啟視窗是否已計分（同一次圍爐對話內再練習不重複加分）
@@ -89,6 +90,24 @@ export class ReunionUI {
     this.cleared = saved.cleared;
     this.bonusGiven = saved.bonusGiven;
     this.updateHUD();
+  }
+
+  /* ---------- 顯示偏好 ---------- */
+
+  _loadTextPref() {
+    try {
+      return localStorage.getItem(TEXT_PREF_KEY) !== 'hidden';
+    } catch {
+      return true;
+    }
+  }
+
+  _saveTextPref() {
+    try {
+      localStorage.setItem(TEXT_PREF_KEY, this.showText ? 'shown' : 'hidden');
+    } catch {
+      // 忽略寫入錯誤
+    }
   }
 
   /* ---------- 進度 ---------- */
@@ -131,7 +150,6 @@ export class ReunionUI {
     this.attempts = 0;
     this.solved = false;
     this.scoredThisOpen = false;
-    this.showText = false;
     this.cells = Array(cfg.zhuyin.split(' ').length).fill('');
     this.active = 0;
 
@@ -160,7 +178,7 @@ export class ReunionUI {
               <div class="word-display">
                 <div class="reunion-caption">仔細聽，寫出關鍵字（共 ${count} 個字）</div>
                 <div class="word-chars"><span class="highlight-char">${esc(cfg.keyword)}</span></div>
-                <div class="pinyin-row reunion-sentence hidden-hint" id="reunion-sentence">
+                <div class="pinyin-row reunion-sentence ${this.showText ? '' : 'hidden-hint'}" id="reunion-sentence">
                   <span>${esc(cfg.name)}：「${this._sentenceHtml(cfg)}」</span>
                 </div>
               </div>
@@ -170,8 +188,8 @@ export class ReunionUI {
                   <span>再聽一次</span>
                 </button>
                 <button class="secondary-pill muted" id="btn-reunion-toggle-text">
-                  ${icon('eye')}
-                  <span>顯示文字</span>
+                  ${icon(this.showText ? 'eyeOff' : 'eye')}
+                  <span>${this.showText ? '隱藏' : '顯示'}文字</span>
                 </button>
               </div>
             </div>
@@ -338,6 +356,7 @@ export class ReunionUI {
     document.getElementById('btn-reunion-toggle-text').onclick = (e) => {
       soundEngine.playClick();
       this.showText = !this.showText;
+      this._saveTextPref();
       document.getElementById('reunion-sentence').classList.toggle('hidden-hint', !this.showText);
       e.currentTarget.innerHTML = `${icon(this.showText ? 'eyeOff' : 'eye')}<span>${this.showText ? '隱藏' : '顯示'}文字</span>`;
     };
