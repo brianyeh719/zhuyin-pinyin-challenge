@@ -2347,7 +2347,7 @@ button {
   }
 }
 
-/* 手機：虛擬鍵盤已經夠用，字格就是目前輸入的顯示處，隱藏文字輸入列省下一整排高度（實體鍵盤仍可直接打字） */
+/* 手機：虛擬鍵盤已經夠用，字格就是目前輸入的顯示處，隱藏文字輸入列省下一整排高度（只接受畫面鍵盤輸入） */
 @media (max-width: 860px) and (pointer: coarse) {
   .reunion-input-row {
     position: absolute;

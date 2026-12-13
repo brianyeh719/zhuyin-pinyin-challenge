@@ -54,6 +54,7 @@ const cellMatches = (mode, text, expected) =>
   mode === 'zhuyin' ? stripSpaces(text.replace(/ˉ/g, '')) === expected : toMarkedPinyin(stripSpaces(text)) === expected;
 
 const ZHUYIN_TONE_KEYS = [
+  { k: '__tone1__', mark: 'ˉ', l: '一聲' }, // 一聲不標調：按下只換下一字
   { k: 'ˊ', l: '二聲' },
   { k: 'ˇ', l: '三聲' },
   { k: 'ˋ', l: '四聲' },
@@ -187,7 +188,7 @@ export class ReunionUI {
             <div class="reunion-input-row">
               <span class="reunion-input-label" id="reunion-input-label"></span>
               <input class="reunion-input" id="reunion-input" type="text" autocomplete="off" autocapitalize="off"
-                spellcheck="false" inputmode="none" aria-label="輸入目前這一格的注音或拼音" />
+                spellcheck="false" inputmode="none" readonly aria-label="輸入目前這一格的注音或拼音" />
             </div>
 
             <div id="reunion-feedback" class="feedback-banner hidden" role="status"></div>
@@ -231,7 +232,7 @@ export class ReunionUI {
     this.cells = this.cells.map(() => '');
     this.active = 0;
     document.getElementById('reunion-input').placeholder =
-      this.mode === 'zhuyin' ? '用下方鍵盤或輸入法打注音，例：ㄐㄧˇ' : '打拼音，聲調可用數字，例：ji3（ü 打 v）';
+      this.mode === 'zhuyin' ? '點擊畫面鍵盤來輸入，例：ㄐㄧˇ' : '點擊畫面鍵盤來輸入，例：jǐ';
     document.getElementById('reunion-keypad').innerHTML = this._keypadHtml();
     this._renderSlots();
   }
@@ -239,7 +240,6 @@ export class ReunionUI {
   _keypadHtml() {
     const key = (v, label = v, cls = '') => `<button type="button" class="reunion-key ${cls}" data-key="${esc(v)}">${label}</button>`;
     const actions = `
-      ${key('__space__', '空格', 'is-wide is-action')}
       ${key('__back__', '⌫ 刪除', 'is-wide is-action')}
     `;
     if (this.mode === 'zhuyin') {
@@ -257,9 +257,9 @@ export class ReunionUI {
           <div class="reunion-key-grid">${ZHUYIN_FINALS_WITHOUT_MEDIALS.map((z) => key(z.zhuyin)).join('')}</div>
         </div>
         <div class="reunion-key-group">
-          <div class="col-title">聲調（一聲免標，「空格」換下一字）</div>
+          <div class="col-title">聲調（一聲免標，按「一聲」換下一字）</div>
           <div class="reunion-key-grid is-tones">
-            ${ZHUYIN_TONE_KEYS.map((t) => key(t.k, `${t.k}<small>${t.l}</small>`, 'is-tone')).join('')}
+            ${ZHUYIN_TONE_KEYS.map((t) => key(t.k, `${t.mark || t.k}<small>${t.l}</small>`, 'is-tone')).join('')}
             ${actions}
           </div>
         </div>`;
@@ -306,7 +306,7 @@ export class ReunionUI {
   /**
    * 把輸入內容寫進目前這一格：
    * - 寫完一個字（打了聲調）→ 自動跳下一格
-   * - 內容含空白（貼上整串或按空白鍵）→ 依序分配到後面的格子
+   * - 內容含空白 → 依序分配到後面的格子
    */
   _applyTyped(value) {
     const parts = value.replace(/ˉ/g, '').split(/[\s\u3000]+/);
@@ -375,31 +375,22 @@ export class ReunionUI {
           this.cells[this.active] = this.cells[this.active].slice(0, -1);
         }
         this._renderSlots();
-      } else if (k === '__space__') {
-        this._setActive(this.active + 1, false);
+      } else if (k === '__tone1__') {
+        // 這格還沒寫就不動作，避免跳過空格
+        if (this.cells[this.active]) this._setActive(this.active + 1, false);
       } else {
         this._applyTyped(this.cells[this.active] + k);
       }
     };
 
-    input.addEventListener('input', () => this._applyTyped(input.value));
+    // 只接受畫面鍵盤輸入（輸入框為 readonly）；實體鍵盤僅保留 Enter 送出
     input.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter') {
-        e.preventDefault();
-        if (this.cells.every(Boolean)) this._submit();
-        else this._setActive(this.cells.findIndex((c, i) => !c && i !== this.active) >= 0
-          ? this.cells.findIndex((c, i) => !c && i !== this.active)
-          : this.active);
-      } else if (e.key === 'Backspace' && !input.value && this.active > 0) {
-        e.preventDefault();
-        this._setActive(this.active - 1);
-      } else if (e.key === 'ArrowLeft' && input.selectionStart === 0 && this.active > 0) {
-        e.preventDefault();
-        this._setActive(this.active - 1);
-      } else if (e.key === 'ArrowRight' && input.selectionStart === input.value.length && this.active < this.cells.length - 1) {
-        e.preventDefault();
-        this._setActive(this.active + 1);
-      }
+      if (e.key !== 'Enter') return;
+      e.preventDefault();
+      if (this.cells.every(Boolean)) this._submit();
+      else this._setActive(this.cells.findIndex((c, i) => !c && i !== this.active) >= 0
+        ? this.cells.findIndex((c, i) => !c && i !== this.active)
+        : this.active);
     });
 
     // 「重寫」：答對前是清空字格；答對後變成「再練習一次」，重新開始一輪

@@ -12,13 +12,13 @@
  */
 
 const RAW_RELATIVES = [
-  { id: 'rel_dabo', name: '大伯', sentence: '今年多大了？', keyword: '幾歲', pinyin: 'jǐ suì', zhuyin: 'ㄐㄧˇ ㄙㄨㄟˋ', model: 'male-a', height: 1.92, color: '#b45309' },
-  { id: 'rel_sangu', name: '三姑', sentence: '在哪裡上學？', keyword: '學校', pinyin: 'xué xiào', zhuyin: 'ㄒㄩㄝˊ ㄒㄧㄠˋ', model: 'female-a', height: 1.76, color: '#be185d' },
-  { id: 'rel_eryi', name: '二姨', sentence: '你大學念什麼？', keyword: '主修', pinyin: 'zhǔ xiū', zhuyin: 'ㄓㄨˇ ㄒㄧㄡ', model: 'female-c', height: 1.74, color: '#7c3aed' },
+  { id: 'rel_dabo', name: '大伯', sentence: '今年幾歲了？', keyword: '幾歲', pinyin: 'jǐ suì', zhuyin: 'ㄐㄧˇ ㄙㄨㄟˋ', model: 'male-a', height: 1.92, color: '#b45309' },
+  { id: 'rel_sangu', name: '三姑', sentence: '去哪間學校讀書？', keyword: '學校', pinyin: 'xué xiào', zhuyin: 'ㄒㄩㄝˊ ㄒㄧㄠˋ', model: 'female-a', height: 1.76, color: '#be185d' },
+  { id: 'rel_eryi', name: '二姨', sentence: '你主修讀什麼？', keyword: '主修', pinyin: 'zhǔ xiū', zhuyin: 'ㄓㄨˇ ㄒㄧㄡ', model: 'female-c', height: 1.74, color: '#7c3aed' },
   { id: 'rel_jiujiu', name: '舅舅', sentence: '談戀愛了嗎？', keyword: '戀愛', pinyin: 'liàn ài', zhuyin: 'ㄌㄧㄢˋ ㄞˋ', model: 'male-b', height: 1.86, color: '#0f766e' },
   { id: 'rel_waipo', name: '外婆', sentence: '薪水多少？', keyword: '薪水', pinyin: 'xīn shuǐ', zhuyin: 'ㄒㄧㄣ ㄕㄨㄟˇ', model: 'female-b', height: 1.52, color: '#9d174d' },
   { id: 'rel_tangge', name: '堂哥', sentence: '什麼時候結婚？', keyword: '結婚', pinyin: 'jié hūn', zhuyin: 'ㄐㄧㄝˊ ㄏㄨㄣ', model: 'male-c', height: 1.84, color: '#1d4ed8' },
-  { id: 'rel_shushu', name: '叔叔', sentence: '三缺一，來一局？', keyword: '打麻將', pinyin: 'dǎ má jiàng', zhuyin: 'ㄉㄚˇ ㄇㄚˊ ㄐㄧㄤˋ', model: 'male-a', height: 1.8, color: '#15803d' },
+  { id: 'rel_shushu', name: '叔叔', sentence: '打麻將三缺一，來一局？', keyword: '打麻將', pinyin: 'dǎ má jiàng', zhuyin: 'ㄉㄚˇ ㄇㄚˊ ㄐㄧㄤˋ', model: 'male-a', height: 1.8, color: '#15803d' },
   { id: 'rel_gupo', name: '姑婆', sentence: '新年快樂', keyword: '新年快樂', pinyin: 'xīn nián kuài lè', zhuyin: 'ㄒㄧㄣ ㄋㄧㄢˊ ㄎㄨㄞˋ ㄌㄜˋ', model: 'female-b', height: 1.48, color: '#b91c1c' },
   { id: 'rel_xiaozhinv', name: '小侄女', sentence: '恭喜發財', keyword: '恭喜發財', pinyin: 'gōng xǐ fā cái', zhuyin: 'ㄍㄨㄥ ㄒㄧˇ ㄈㄚ ㄘㄞˊ', model: 'female-a', height: 1.2, color: '#db2777' },
   { id: 'rel_biaoge', name: '表哥', sentence: '萬事如意', keyword: '萬事如意', pinyin: 'wàn shì rú yì', zhuyin: 'ㄨㄢˋ ㄕˋ ㄖㄨˊ ㄧˋ', model: 'male-b', height: 1.84, color: '#0369a1' },

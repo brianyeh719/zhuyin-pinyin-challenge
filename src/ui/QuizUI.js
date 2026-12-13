@@ -221,7 +221,7 @@ export class QuizUI {
               ${hasMultiQuestions ? `<span class="tabular-count">第 ${stallConfig.questionIndex + 1} / ${stallConfig.questionTotal} 題</span>` : ''}
             </div>
             <h2 id="modal-title">${stallConfig.name}</h2>
-            <p class="sub-focus">考察點 · ${stallConfig.focusPoint}</p>
+            <p class="sub-focus">${stallConfig.focusPoint}</p>
           </div>
           <button class="icon-close-btn" id="btn-close-modal" aria-label="關閉">${icon('close')}</button>
         </div>
