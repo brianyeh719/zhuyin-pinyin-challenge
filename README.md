@@ -81,7 +81,7 @@ npm run dev
 - 新增檔案：`src/ui/SplashScreen.js`、`styles/splash.css`、`public/splash/skyline.svg`。既有檔案只做小幅擴充：`index.html`（多一個 `<link>` 與 `#splash-screen` 區塊）、`main.js`（三處：import、建立、`setPaused`）。**要拿掉這個功能，只要移除這三處接線即可**，其他程式不認識它。
 - `SplashScreen` 只負責畫面，不認識引擎、音訊或任何遊戲模組（與 `ZoneTransition` 同樣的低耦合方式）：`new SplashScreen({ onEnter })`、`splash.active`。載入進度直接掛在 three 的 `DefaultLoadingManager`（GLTFLoader 沒指定 manager 時都走它），引擎不用傳任何東西；原本設定在 manager 上的 callback 會被保留，畫面結束時還原。
 - markup 直接寫在 `index.html`，是為了讓畫面與 CSS 動畫在 JS 還在載入、主執行緒被擋住時就已經出現。找不到 `#splash-screen` 時模組什麼都不做，不會擋住遊戲。
-- 進度條的規則：進度會平滑地追上實際載入進度，在資源全部載完並安靜 0.6 秒之前不會到 100%；至少顯示 2.8 秒讓開場動畫演完；最久等 20 秒，之後不管有沒有載完都開放進入（保底）。常數在 `SplashScreen.js` 最上方（`MIN_SHOW_MS`、`MAX_WAIT_MS`、`SETTLE_MS`、`TIP_MS`）。
+- 進度條的規則：進度會平滑地追上實際載入進度，在資源全部載完並安靜 0.6 秒之前不會到 100%；至少顯示 2.8 秒讓開場動畫演完；模型、背景音樂、注音發音檔與三個場景的 GPU 資源都準備好才開放進入（見 `src/game/preloadAll.js`），最久等 3 分鐘保底。常數在 `SplashScreen.js` 最上方（`MIN_SHOW_MS`、`MAX_WAIT_MS`、`SETTLE_MS`、`TIP_MS`）。
 - 開發時網址加上 `?nosplash` 可以略過開場畫面（例如 `http://localhost:5173/?nosplash`）。
 - 調整：標題與注音、天燈符號、吊燈籠在 `index.html` 的 `#splash-screen` 裡；顏色與動畫在 `styles/splash.css`（`.splash` 上的 `--sp-*` 變數）；小提醒文字與載入階段文字在 `SplashScreen.js` 的 `TIPS` / `STAGES`；山城剪影是 `public/splash/skyline.svg`（自帶窗戶閃爍動畫，可直接換成別的 SVG）。
 - 系統設定「減少動態效果」時：天燈、星空、進度光澤都不動，離場改成單純淡出。窄螢幕與矮螢幕會自動減少吊燈籠與天燈數量。

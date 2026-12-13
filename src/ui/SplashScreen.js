@@ -23,7 +23,7 @@
 import { DefaultLoadingManager } from 'three';
 
 const MIN_SHOW_MS = 2800; // 開場畫面至少顯示多久
-const MAX_WAIT_MS = 20000; // 超過就算還沒載完也開放進入
+const MAX_WAIT_MS = 180000; // 保底：超過就算還沒載完也開放進入（正常情況會等全部載完）
 const SETTLE_MS = 600; // 載入管理器「安靜」多久才算真的載完（避免兩批資源之間的空檔被誤判）
 const TIP_MS = 3800; // 小提醒輪播間隔
 const EXIT_MS = 1000; // 離場動畫時間（要和 splash.css 的 sp-leave 一致）

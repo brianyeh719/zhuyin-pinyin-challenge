@@ -1,4 +1,5 @@
 import { GameEngine3D } from './game/GameEngine3D.js';
+import { preloadAll } from './game/preloadAll.js';
 import { getSkin } from './data/skinCatalog.js';
 import { SkinInventory } from './data/skinInventory.js';
 import { PET_CATALOG, DEFAULT_PET_ID } from './data/petCatalog.js';
@@ -157,6 +158,8 @@ engine.syncClearedStalls(quizUI.state.clearedStalls);
 engine.syncClearedRelatives(reunionUI.cleared);
 engine.setZone('learning');
 engine.start();
+// 模型、音樂、發音檔與三個場景都準備好之後，開場畫面才會開放進入
+preloadAll({ engine, bgm: bgmManager, sfx: soundEngine });
 
 // 區域切換按鈕
 btnZoneLearning.onclick = () => {

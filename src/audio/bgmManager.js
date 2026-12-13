@@ -21,6 +21,7 @@ class BgmManager {
     this.current = null; // { file, audio }
     this._cache = new Map(); // file -> HTMLAudioElement
     this._failed = new Set(); // 載入失敗的檔名
+    this._blobs = new Map(); // file -> 預先下載好的 blob URL
     this._waitingGesture = false;
     this._token = 0;
 
@@ -72,7 +73,38 @@ class BgmManager {
     this._apply();
   }
 
+  /**
+   * 預先下載設定裡的所有 BGM。沒有放音檔的關卡直接記為缺檔，遊戲中不會再去要一次。
+   * @param {(name: string, promise: Promise<unknown>) => Promise<unknown>} track 進度回報
+   * @returns {Promise<unknown>[]}
+   */
+  preload(track) {
+    const files = new Set([...Object.values(BGM_CONFIG.zones), ...Object.values(BGM_CONFIG.levels)].filter(Boolean));
+    return [...files].map((file) => track(`bgm:${file}`, this._preloadFile(file)));
+  }
+
+  async _preloadFile(file) {
+    const res = await fetch(this._fileUrl(file));
+    const type = res.headers.get('content-type') || '';
+    // 開發伺服器對不存在的檔案可能回傳 index.html
+    if (res.status === 404 || type.includes('text/html')) {
+      this._failed.add(file);
+      return;
+    }
+    if (!res.ok) return; // 暫時性錯誤：保留給遊戲中再試
+    this._blobs.set(file, URL.createObjectURL(await res.blob()));
+    const audio = this._cache.get(file);
+    // 已經建立但還沒開始播的元素，改用下載好的版本
+    if (!audio) this._getAudio(file);
+    else if (audio.paused) audio.src = this._blobs.get(file);
+  }
+
   /* ---------- 內部實作 ---------- */
+
+  _fileUrl(file) {
+    const base = (import.meta.env && import.meta.env.BASE_URL) || '/';
+    return `${base}audio/bgm/${file}`;
+  }
 
   _resolveFile() {
     const usable = (f) => f && !this._failed.has(f);
@@ -149,8 +181,7 @@ class BgmManager {
     let audio = this._cache.get(file);
     if (audio) return audio;
 
-    const base = (import.meta.env && import.meta.env.BASE_URL) || '/';
-    audio = new Audio(`${base}audio/bgm/${file}`);
+    audio = new Audio(this._blobs.get(file) || this._fileUrl(file));
     audio.loop = true;
     audio.preload = 'auto';
     audio.addEventListener('error', () => {

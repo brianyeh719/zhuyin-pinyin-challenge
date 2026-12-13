@@ -17,6 +17,7 @@ class SoundEngine {
     this.volume = 1; // 音效／朗讀音量 0 ~ 1（預設 1 = 與原本相同）
     this.zhVoice = null;
     this._audio = null;
+    this._clips = new Map(); // 符號 id -> 預先下載好的 blob URL
     this._initVoice();
   }
 
@@ -52,6 +53,41 @@ class SoundEngine {
     };
     pickVoice();
     window.speechSynthesis.onvoiceschanged = pickVoice;
+  }
+
+  /**
+   * 預先下載注音符號發音檔。
+   * @param {string[]} ids
+   * @param {(name: string, promise: Promise<unknown>) => Promise<unknown>} track 進度回報
+   * @returns {Promise<unknown>[]}
+   */
+  preload(ids, track) {
+    return ids.map((id) =>
+      track(
+        `zhuyin:${id}`,
+        (async () => {
+          const res = await fetch(this._clipUrl(id));
+          const type = res.headers.get('content-type') || '';
+          if (res.ok && !type.includes('text/html')) this._clips.set(id, URL.createObjectURL(await res.blob()));
+        })()
+      )
+    );
+  }
+
+  _clipUrl(id) {
+    const base = (import.meta.env && import.meta.env.BASE_URL) || '/';
+    return `${base}audio/zhuyin/${id}.mp3`;
+  }
+
+  /** 瀏覽器的語音清單是非同步取得的；等到拿得到（最多 3 秒） */
+  whenVoicesReady(timeoutMs = 3000) {
+    if (typeof window === 'undefined' || !('speechSynthesis' in window)) return Promise.resolve();
+    const synth = window.speechSynthesis;
+    if (synth.getVoices().length) return Promise.resolve();
+    return new Promise((resolve) => {
+      synth.addEventListener('voiceschanged', resolve, { once: true });
+      setTimeout(resolve, timeoutMs);
+    });
   }
 
   setMuted(muted) {
@@ -91,8 +127,7 @@ class SoundEngine {
     try {
       if (typeof window !== 'undefined' && 'speechSynthesis' in window) window.speechSynthesis.cancel();
       this._stopAudio();
-      const base = (import.meta.env && import.meta.env.BASE_URL) || '/';
-      const audio = new Audio(`${base}audio/zhuyin/${item.id}.mp3`);
+      const audio = new Audio(this._clips.get(item.id) || this._clipUrl(item.id));
       this._audio = audio;
       audio.volume = this.volume;
       audio.onerror = () => {
