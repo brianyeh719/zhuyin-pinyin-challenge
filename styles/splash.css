@@ -1,0 +1,695 @@
+/* ==========================================================================
+   開場畫面（src/ui/SplashScreen.js；markup 在 index.html 的 #splash-screen）
+   九份夜景：深靛藍夜空 → 地平線琥珀暖光，天燈帶著注音符號緩緩升起，
+   上方吊著紅燈籠，下方是亮著窗戶的山城剪影。載入完成後進度條變成「點擊進入」。
+   獨立檔案：index.html 的 <link> 與 #splash-screen 區塊、main.js 的 SplashScreen 接線，移除這三處即可拿掉整個功能。
+   ========================================================================== */
+.splash {
+  --sp-ink: oklch(0.15 0.04 275);
+  --sp-cream: oklch(0.97 0.03 88);
+  --sp-gold-hi: oklch(0.95 0.1 95);
+  --sp-gold: oklch(0.84 0.15 82);
+  --sp-gold-lo: oklch(0.7 0.16 58);
+  --sp-lantern: oklch(0.6 0.22 28);
+  --sp-ease: cubic-bezier(0.16, 1, 0.3, 1);
+
+  position: fixed;
+  inset: 0;
+  z-index: 10000; /* 高於區域過場（9999） */
+  overflow: hidden;
+  color: var(--sp-cream);
+  font-family: var(--font-sans, system-ui, sans-serif);
+  -webkit-font-smoothing: antialiased;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  background:
+    radial-gradient(120% 62% at 50% 106%, oklch(0.78 0.16 62 / 0.92) 0%, oklch(0.55 0.17 32 / 0.6) 26%, transparent 64%),
+    radial-gradient(70% 46% at 50% 44%, oklch(0.42 0.12 315 / 0.34), transparent 72%),
+    linear-gradient(180deg, oklch(0.14 0.04 268) 0%, oklch(0.2 0.07 288) 42%, oklch(0.29 0.1 322) 74%, oklch(0.37 0.11 20) 100%);
+  transition: opacity 0.4s ease-out;
+}
+
+/* JS 還沒接手前（markup 剛解析完）也維持同樣外觀；不需要額外狀態 */
+.splash.is-ready {
+  cursor: pointer;
+}
+
+/* ---------- 背景層 ---------- */
+.splash__stars,
+.splash__stars::after {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 2px;
+  height: 2px;
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+.splash__stars {
+  box-shadow:
+    28.8vw 17.3vh 0 0 rgb(255 244 220 / 1),
+    59.0vw 27.4vh 0 0 rgb(255 244 220 / 0.55),
+    3.0vw 55.2vh 0 0 rgb(255 244 220 / 0.85),
+    77.7vw 7.5vh 0 0 rgb(255 244 220 / 0.55),
+    98.6vw 51.1vh 0 0 rgb(255 244 220 / 0.7),
+    35.4vw 30.4vh 0 0 rgb(255 244 220 / 0.85),
+    76.8vw 4.9vh 0 0 rgb(255 244 220 / 0.55),
+    55.2vw 34.3vh 0 0 rgb(255 244 220 / 1),
+    7.9vw 7.4vh 0 0 rgb(255 244 220 / 0.55),
+    2.5vw 11.9vh 0 0 rgb(255 244 220 / 0.7),
+    53.7vw 38.5vh 0 0 rgb(255 244 220 / 0.55),
+    77.9vw 23.3vh 0 0 rgb(255 244 220 / 0.85),
+    75.8vw 54.3vh 0 0 rgb(255 244 220 / 0.85),
+    55.7vw 10.0vh 0 0 rgb(255 244 220 / 0.55),
+    1.9vw 29.2vh 0 0 rgb(255 244 220 / 0.85),
+    9.5vw 51.4vh 0 0 rgb(255 244 220 / 0.55),
+    42.7vw 46.0vh 0 0 rgb(255 244 220 / 0.7),
+    14.4vw 52.8vh 0 0 rgb(255 244 220 / 1),
+    81.1vw 15.3vh 0 0 rgb(255 244 220 / 1),
+    66.9vw 47.6vh 0 0 rgb(255 244 220 / 0.7),
+    41.4vw 23.0vh 0 0 rgb(255 244 220 / 0.85),
+    59.8vw 16.1vh 0 0 rgb(255 244 220 / 1),
+    73.4vw 22.0vh 0 0 rgb(255 244 220 / 0.85),
+    8.3vw 6.1vh 0 0 rgb(255 244 220 / 1),
+    82.6vw 42.5vh 0 0 rgb(255 244 220 / 1),
+    23.7vw 6.3vh 0 0 rgb(255 244 220 / 0.85),
+    8.7vw 11.6vh 0 0 rgb(255 244 220 / 0.85),
+    10.8vw 57.6vh 0 0 rgb(255 244 220 / 0.55),
+    63.0vw 7.0vh 0 0 rgb(255 244 220 / 1),
+    43.1vw 52.9vh 0 0 rgb(255 244 220 / 0.55),
+    50.6vw 40.6vh 0 0 rgb(255 244 220 / 1),
+    63.2vw 47.1vh 0 0 rgb(255 244 220 / 1),
+    24.0vw 6.0vh 0 0 rgb(255 244 220 / 0.7),
+    71.8vw 8.7vh 0 0 rgb(255 244 220 / 0.55);
+  animation: sp-twinkle 4.8s ease-in-out infinite;
+}
+
+.splash__stars::after {
+  content: '';
+  box-shadow:
+    91.0vw 35.4vh 0 0 rgb(255 244 220 / 1),
+    90.8vw 26.5vh 0 0 rgb(255 244 220 / 0.55),
+    72.7vw 52.4vh 0 0 rgb(255 244 220 / 1),
+    73.8vw 8.1vh 0 0 rgb(255 244 220 / 1),
+    10.2vw 21.8vh 0 0 rgb(255 244 220 / 1),
+    24.0vw 57.2vh 0 0 rgb(255 244 220 / 0.85),
+    73.6vw 1.9vh 0 0 rgb(255 244 220 / 0.55),
+    33.7vw 9.8vh 0 0 rgb(255 244 220 / 0.85),
+    49.7vw 12.6vh 0 0 rgb(255 244 220 / 0.55),
+    31.6vw 29.6vh 0 0 rgb(255 244 220 / 1),
+    61.6vw 53.3vh 0 0 rgb(255 244 220 / 0.7),
+    28.3vw 40.8vh 0 0 rgb(255 244 220 / 0.85),
+    58.2vw 45.8vh 0 0 rgb(255 244 220 / 0.7),
+    9.3vw 5.2vh 0 0 rgb(255 244 220 / 1),
+    13.0vw 10.7vh 0 0 rgb(255 244 220 / 0.85),
+    98.0vw 46.0vh 0 0 rgb(255 244 220 / 0.85),
+    13.3vw 5.9vh 0 0 rgb(255 244 220 / 1),
+    90.5vw 10.1vh 0 0 rgb(255 244 220 / 0.55),
+    84.7vw 27.7vh 0 0 rgb(255 244 220 / 0.7),
+    10.9vw 6.2vh 0 0 rgb(255 244 220 / 1),
+    36.1vw 28.4vh 0 0 rgb(255 244 220 / 0.55),
+    1.5vw 28.7vh 0 0 rgb(255 244 220 / 1),
+    1.9vw 5.5vh 0 0 rgb(255 244 220 / 0.85),
+    63.2vw 17.1vh 0 0 rgb(255 244 220 / 0.55),
+    24.8vw 8.6vh 0 0 rgb(255 244 220 / 0.55),
+    10.1vw 5.4vh 0 0 rgb(255 244 220 / 0.55);
+  animation: sp-twinkle 6.4s ease-in-out -2.7s infinite;
+}
+
+.splash__moon {
+  position: absolute;
+  top: clamp(36px, 9vh, 96px);
+  right: clamp(28px, 11vw, 190px);
+  width: clamp(64px, 11vmin, 128px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(circle at 36% 34%, oklch(0.99 0.03 95) 0%, oklch(0.93 0.07 92) 55%, oklch(0.82 0.1 80) 100%);
+  box-shadow:
+    0 0 0 clamp(8px, 1.6vmin, 18px) oklch(0.95 0.08 92 / 0.08),
+    0 0 clamp(40px, 8vmin, 90px) clamp(8px, 2vmin, 24px) oklch(0.9 0.1 88 / 0.34);
+}
+
+.splash__skyline {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 100%;
+  height: clamp(190px, 44vh, 480px);
+  object-fit: cover;
+  object-position: 50% 100%;
+  pointer-events: none;
+}
+
+/* ---------- 吊燈籠 ---------- */
+.splash__hang {
+  position: absolute;
+  top: 0;
+  left: var(--x);
+  width: 0;
+  transform-origin: 50% 0;
+  animation: sp-swing var(--t, 5s) ease-in-out var(--d, 0s) infinite alternate;
+  pointer-events: none;
+}
+
+.splash__hang::before {
+  content: '';
+  position: absolute;
+  left: -0.5px;
+  top: 0;
+  width: 1px;
+  height: var(--len);
+  background: linear-gradient(oklch(0.85 0.1 82 / 0.1), oklch(0.85 0.1 82 / 0.6));
+}
+
+.splash__hang > i {
+  position: absolute;
+  top: var(--len);
+  left: calc(var(--w) / -2);
+  width: var(--w);
+  height: calc(var(--w) * 1.14);
+  border-radius: 44% / 40%;
+  background:
+    radial-gradient(ellipse at 50% 42%, oklch(0.78 0.2 52) 0%, oklch(0.62 0.23 30) 52%, oklch(0.44 0.19 25) 100%);
+  box-shadow:
+    0 0 calc(var(--w) * 0.9) calc(var(--w) * 0.12) oklch(0.66 0.22 32 / 0.42),
+    inset 0 -6px 12px oklch(0.34 0.15 25 / 0.55);
+}
+
+.splash__hang > i::before,
+.splash__hang > i::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  width: 40%;
+  height: 7%;
+  min-height: 3px;
+  transform: translateX(-50%);
+  border-radius: 1px;
+  background: linear-gradient(oklch(0.9 0.12 90), oklch(0.7 0.13 70));
+}
+
+.splash__hang > i::before {
+  top: -3px;
+}
+
+.splash__hang > i::after {
+  bottom: -3px;
+}
+
+.splash__hang > b {
+  position: absolute;
+  top: calc(var(--len) + var(--w) * 1.14 + 3px);
+  left: -1px;
+  width: 2px;
+  height: calc(var(--w) * 0.5);
+  background: linear-gradient(oklch(0.82 0.14 80), oklch(0.62 0.2 30));
+  border-radius: 1px;
+}
+
+/* ---------- 天燈（帶注音符號往上飄） ---------- */
+.splash__lantern {
+  position: absolute;
+  left: var(--x);
+  bottom: 0;
+  width: calc(46px * var(--s, 1));
+  height: calc(58px * var(--s, 1));
+  margin-left: calc(-23px * var(--s, 1));
+  opacity: 0;
+  animation: sp-rise var(--t, 26s) linear var(--d, 0s) infinite;
+  pointer-events: none;
+  will-change: transform;
+}
+
+.splash__lantern b {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 14% 14% 20% 20% / 10% 10% 16% 16%;
+  font-size: calc(24px * var(--s, 1));
+  font-weight: 800;
+  line-height: 1;
+  color: oklch(0.38 0.14 30 / 0.9);
+  background:
+    linear-gradient(180deg, oklch(0.5 0.16 40 / 0.55) 0, transparent 14%, transparent 86%, oklch(0.5 0.16 40 / 0.6) 100%),
+    radial-gradient(ellipse at 50% 55%, oklch(0.96 0.1 92) 0%, oklch(0.86 0.15 74) 55%, oklch(0.7 0.18 52) 100%);
+  box-shadow:
+    0 0 calc(34px * var(--s, 1)) calc(6px * var(--s, 1)) oklch(0.82 0.16 70 / 0.5),
+    0 0 calc(90px * var(--s, 1)) calc(14px * var(--s, 1)) oklch(0.72 0.16 55 / 0.18);
+  animation: sp-sway var(--sw, 6s) ease-in-out var(--d, 0s) infinite alternate;
+}
+
+/* ---------- 內容 ---------- */
+.splash__content {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(10px, 2vh, 20px);
+  padding: 0 24px clamp(48px, 14vh, 150px);
+  text-align: center;
+}
+
+.splash__eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  font-size: clamp(12px, 1.9vmin, 17px);
+  font-weight: 600;
+  letter-spacing: 0.42em;
+  padding-left: 0.42em;
+  color: oklch(0.9 0.08 85);
+  opacity: 0;
+  animation: sp-fade-up 0.9s var(--sp-ease) 0.15s forwards;
+}
+
+.splash__eyebrow::before,
+.splash__eyebrow::after {
+  content: '';
+  width: clamp(24px, 7vw, 64px);
+  height: 1px;
+  background: linear-gradient(90deg, transparent, oklch(0.88 0.12 85 / 0.8));
+}
+
+.splash__eyebrow::after {
+  transform: scaleX(-1);
+}
+
+.splash__title {
+  display: flex;
+  justify-content: center;
+  flex-wrap: nowrap;
+  font-size: clamp(40px, min(11.5vw, 15.5vh), 116px);
+  font-weight: 900;
+  line-height: 1.05;
+  letter-spacing: 0.04em;
+  filter: drop-shadow(0 0.045em 0 oklch(0.32 0.1 40)) drop-shadow(0 0 0.3em oklch(0.78 0.17 70 / 0.5));
+}
+
+.splash__ch {
+  display: inline-block;
+  opacity: 0;
+  animation: sp-char-in 0.95s var(--sp-ease) calc(0.3s + var(--i) * 0.09s) forwards;
+}
+
+.splash__ch ruby {
+  ruby-align: center;
+}
+
+.splash__glyph {
+  background: linear-gradient(180deg, var(--sp-gold-hi) 8%, var(--sp-gold) 52%, var(--sp-gold-lo) 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+}
+
+.splash__ch rt {
+  font-size: 0.26em;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: oklch(0.96 0.05 88);
+  text-shadow: 0 1px 6px oklch(0.2 0.06 290 / 0.7);
+  -webkit-text-fill-color: oklch(0.96 0.05 88);
+}
+
+.splash__tagline {
+  font-size: clamp(13px, 2.2vmin, 19px);
+  letter-spacing: 0.24em;
+  padding-left: 0.24em;
+  color: oklch(0.93 0.04 85 / 0.9);
+  text-shadow: 0 1px 10px oklch(0.15 0.05 290 / 0.7);
+  opacity: 0;
+  animation: sp-fade-up 0.9s var(--sp-ease) 1s forwards;
+}
+
+/* ---------- 進度條 ⇄ 進入按鈕（疊在同一格，切換時版面不會跳動） ---------- */
+.splash__action {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  place-items: center;
+  width: min(380px, 78vw);
+  min-height: 92px;
+  margin-top: clamp(8px, 2.4vh, 26px);
+  opacity: 0;
+  animation: sp-fade-up 0.9s var(--sp-ease) 1.2s forwards;
+}
+
+.splash__action > * {
+  grid-area: 1 / 1;
+}
+
+/* 進度區後面墊一層柔和的暗色，天燈飄過時文字仍然看得清楚 */
+.splash__action::before {
+  content: '';
+  position: absolute;
+  inset: -22px -36px;
+  z-index: -1;
+  background: radial-gradient(ellipse at center, oklch(0.12 0.04 285 / 0.58) 0%, oklch(0.12 0.04 285 / 0.3) 45%, transparent 72%);
+  pointer-events: none;
+}
+
+.splash__loader {
+  width: 100%;
+  display: grid;
+  gap: 10px;
+  transition:
+    opacity 0.35s ease-out,
+    transform 0.45s var(--sp-ease);
+}
+
+.splash__meta {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  font-size: 13px;
+  letter-spacing: 0.14em;
+  color: oklch(0.93 0.05 85 / 0.92);
+  text-shadow: 0 1px 8px oklch(0.15 0.05 290 / 0.7);
+}
+
+.splash__percent {
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+.splash__bar {
+  position: relative;
+  height: 11px;
+  border-radius: 99px;
+  background: oklch(0.12 0.04 285 / 0.62);
+  box-shadow:
+    0 0 0 1px oklch(0.9 0.1 85 / 0.22),
+    inset 0 2px 4px oklch(0.05 0.03 285 / 0.6);
+}
+
+.splash__fill {
+  position: absolute;
+  inset: 2px;
+  width: calc((100% - 4px) * var(--p, 0));
+  min-width: 7px;
+  border-radius: 99px;
+  overflow: hidden;
+  background: linear-gradient(90deg, var(--sp-gold-lo), var(--sp-gold) 60%, var(--sp-gold-hi));
+  box-shadow: 0 0 14px oklch(0.82 0.16 75 / 0.65);
+}
+
+/* 金砂光澤：一道亮光從左掃到右 */
+.splash__fill::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  width: 46%;
+  background: linear-gradient(100deg, transparent, oklch(1 0.03 95 / 0.8), transparent);
+  transform: translateX(-120%);
+  animation: sp-shine 1.7s ease-in-out infinite;
+}
+
+.splash__enter {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  padding: 16px 38px 16px 44px;
+  border: 0;
+  border-radius: 99px;
+  font: inherit;
+  font-size: clamp(17px, 2.6vmin, 21px);
+  font-weight: 800;
+  letter-spacing: 0.3em;
+  color: oklch(0.3 0.09 35);
+  cursor: pointer;
+  background: linear-gradient(180deg, var(--sp-gold-hi) 0%, var(--sp-gold) 52%, var(--sp-gold-lo) 100%);
+  box-shadow:
+    0 0 0 1px oklch(0.98 0.05 95 / 0.55) inset,
+    0 4px 0 oklch(0.5 0.13 48),
+    0 10px 26px -4px oklch(0.2 0.08 40 / 0.55),
+    0 0 40px oklch(0.8 0.16 70 / 0.5);
+  opacity: 0;
+  transform: translateY(10px) scale(0.94);
+  pointer-events: none;
+  transition:
+    opacity 0.4s ease-out 0.12s,
+    transform 0.55s var(--sp-ease) 0.12s;
+}
+
+.splash__enter .ui-icon {
+  width: 22px;
+  height: 22px;
+  animation: sp-nudge 1.4s ease-in-out infinite;
+}
+
+.splash__enter:disabled {
+  cursor: default;
+}
+
+.splash__enter:focus-visible {
+  outline: 3px solid oklch(0.98 0.05 95);
+  outline-offset: 4px;
+}
+
+.splash.is-ready .splash__loader {
+  opacity: 0;
+  transform: translateY(-8px);
+  pointer-events: none;
+}
+
+.splash.is-ready .splash__enter {
+  opacity: 1;
+  transform: none;
+  pointer-events: auto;
+  animation: sp-pulse 2.2s ease-in-out 0.7s infinite;
+}
+
+.splash.is-ready .splash__enter:active {
+  transform: translateY(3px) scale(0.98);
+  box-shadow:
+    0 0 0 1px oklch(0.98 0.05 95 / 0.55) inset,
+    0 1px 0 oklch(0.5 0.13 48),
+    0 6px 16px -4px oklch(0.2 0.08 40 / 0.55),
+    0 0 40px oklch(0.8 0.16 70 / 0.5);
+}
+
+@media (hover: hover) {
+  .splash.is-ready .splash__enter:hover {
+    transform: translateY(-2px) scale(1.03);
+  }
+}
+
+/* ---------- 底部提示 ---------- */
+.splash__foot {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: clamp(14px, 3.2vh, 34px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 0 24px;
+  text-align: center;
+  font-size: clamp(12px, 1.8vmin, 15px);
+  letter-spacing: 0.1em;
+  color: oklch(0.95 0.04 85 / 0.92);
+  text-shadow:
+    0 1px 3px oklch(0.1 0.04 285 / 0.9),
+    0 0 12px oklch(0.1 0.04 285 / 0.8);
+}
+
+.splash__tip {
+  min-height: 1.5em;
+  transition:
+    opacity 0.32s ease,
+    transform 0.32s ease;
+}
+
+.splash__tip.is-out {
+  opacity: 0;
+  transform: translateY(4px);
+}
+
+.splash__sound {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.92em;
+  opacity: 0.8;
+}
+
+.splash__sound .ui-icon {
+  width: 16px;
+  height: 16px;
+}
+
+.splash__sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* ---------- 離場：金光一閃，畫面向前推進、淡出，露出遊戲 ---------- */
+.splash.is-leaving {
+  pointer-events: none;
+  animation: sp-leave 1s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+}
+
+.splash.is-leaving .splash__content {
+  animation: sp-content-leave 0.8s var(--sp-ease) forwards;
+}
+
+.splash.is-leaving::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at 50% 50%, oklch(0.97 0.09 92 / 0.85) 0%, oklch(0.85 0.15 75 / 0.35) 34%, transparent 68%);
+  opacity: 0;
+  animation: sp-flash 0.8s ease-out forwards;
+  pointer-events: none;
+}
+
+/* ---------- 動畫 ---------- */
+@keyframes sp-twinkle {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.35; }
+}
+
+@keyframes sp-swing {
+  from { transform: rotate(calc(var(--a, 4deg) * -1)); }
+  to { transform: rotate(var(--a, 4deg)); }
+}
+
+@keyframes sp-rise {
+  0% { transform: translateY(40px); opacity: 0; }
+  8% { opacity: 1; }
+  88% { opacity: 1; }
+  100% { transform: translateY(-112vh); opacity: 0; }
+}
+
+@keyframes sp-sway {
+  from { transform: translateX(-16px) rotate(-3deg); }
+  to { transform: translateX(16px) rotate(3deg); }
+}
+
+@keyframes sp-fade-up {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes sp-char-in {
+  0% { opacity: 0; transform: translateY(0.35em) scale(0.88); filter: blur(6px); }
+  100% { opacity: 1; transform: none; filter: blur(0); }
+}
+
+@keyframes sp-shine {
+  to { transform: translateX(320%); }
+}
+
+@keyframes sp-pulse {
+  0%, 100% { box-shadow: 0 0 0 1px oklch(0.98 0.05 95 / 0.55) inset, 0 4px 0 oklch(0.5 0.13 48), 0 10px 26px -4px oklch(0.2 0.08 40 / 0.55), 0 0 40px oklch(0.8 0.16 70 / 0.5), 0 0 0 0 oklch(0.9 0.14 85 / 0.55); }
+  60% { box-shadow: 0 0 0 1px oklch(0.98 0.05 95 / 0.55) inset, 0 4px 0 oklch(0.5 0.13 48), 0 10px 26px -4px oklch(0.2 0.08 40 / 0.55), 0 0 40px oklch(0.8 0.16 70 / 0.5), 0 0 0 16px oklch(0.9 0.14 85 / 0); }
+}
+
+@keyframes sp-nudge {
+  0%, 100% { transform: translateX(0); }
+  50% { transform: translateX(5px); }
+}
+
+@keyframes sp-leave {
+  0% { opacity: 1; transform: scale(1); }
+  35% { opacity: 1; }
+  100% { opacity: 0; transform: scale(1.08); }
+}
+
+@keyframes sp-content-leave {
+  to { opacity: 0; transform: scale(1.12) translateY(-2vh); filter: blur(4px); }
+}
+
+@keyframes sp-flash {
+  0% { opacity: 0; }
+  30% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+/* ---------- 窄螢幕／矮螢幕 ---------- */
+@media (max-width: 560px) {
+  /* 窄螢幕：吊燈籠與天燈減半，才不會擠在一起、也減輕載入時的繪製負擔 */
+  .splash__hang:nth-child(3),
+  .splash__hang:nth-child(4),
+  .splash__hang:nth-child(5),
+  .splash__lantern:nth-child(even) {
+    display: none;
+  }
+  .splash__ch rt {
+    letter-spacing: 0;
+  }
+  .splash__eyebrow {
+    letter-spacing: 0.28em;
+    padding-left: 0.28em;
+  }
+}
+
+@media (max-height: 520px) {
+  .splash__hang:nth-child(even) {
+    display: none; /* 矮螢幕只留短的吊燈籠，避免壓到標題 */
+  }
+  .splash__tagline,
+  .splash__moon {
+    display: none;
+  }
+  .splash__content {
+    padding-bottom: 54px;
+  }
+  .splash__action {
+    min-height: 72px;
+    margin-top: 0;
+  }
+}
+
+/* ---------- 減少動態效果：靜態構圖，天燈停在畫面中，離場改為單純淡出 ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .splash__stars,
+  .splash__stars::after,
+  .splash__hang,
+  .splash__lantern,
+  .splash__lantern b,
+  .splash__fill::after,
+  .splash__enter .ui-icon,
+  .splash.is-ready .splash__enter {
+    animation: none;
+  }
+  .splash__lantern {
+    opacity: 1;
+    transform: translateY(calc(var(--r, 50) * -1vh));
+  }
+  .splash__ch,
+  .splash__eyebrow,
+  .splash__tagline,
+  .splash__action {
+    animation: none;
+    opacity: 1;
+  }
+  .splash__fill::after {
+    display: none;
+  }
+  .splash.is-leaving {
+    animation: sp-leave-fade 0.35s linear forwards;
+  }
+  .splash.is-leaving .splash__content,
+  .splash.is-leaving::after {
+    animation: none;
+  }
+  .splash.is-leaving::after {
+    display: none;
+  }
+  @keyframes sp-leave-fade {
+    to { opacity: 0; }
+  }
+}

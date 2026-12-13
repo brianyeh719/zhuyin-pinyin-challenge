@@ -67,3 +67,15 @@ npm run dev
 - `src/ui/ZoneTransition.js`（新檔）只負責畫面遮罩，不認識引擎，用 callbacks 傳入：`new GameEngine3D(container, { transition: new ZoneTransition(), ... })`。不傳 `transition` 就退回立即切換。樣式在 `styles/main.css` 最後一段。
 - `GameEngine3D.travelToZone(zoneId, afterSwitch)` 是帶過場的切換；原本的 `setZone` 仍是立即切換（初始化用）。`afterSwitch` 會在場景切換後、畫面還是全黑時呼叫，需要在新區域擺放玩家時用（圖鑑「前往攤位」就是這樣）。
 - 調整：名稱卡文字與顏色在 `ZoneTransition.js` 的 `ZONE_CARDS`；速度改 constructor 裡的 `coverMs / holdMs / revealMs`（引擎的鏡頭推進會跟著同步）；鏡頭推進／拉遠的幅度在 `travelToZone` 裡的 `0.78` 與 `1.22`。
+
+## 開場畫面（SplashScreen）
+- 開啟遊戲時先出現一個載入畫面：九份夜景（夜空、月亮、亮著窗戶的山城剪影）、帶著注音符號往上飄的天燈、上方吊著的紅燈籠，標題「注音拼音挑戰」每個字上面都標著注音。畫面下方是載入進度條，載入完成後進度條會換成「**點擊進入**」，點畫面任何地方（或按 `Enter` / `Space`）才進遊戲。底部會輪播幾則遊戲規則小提醒。
+- 這個畫面**不是選單**，也不改變遊戲的任何流程：進入後的行為與原本完全相同（初始區域、BGM、HUD 都沒變）。
+- 點擊的當下同步呼叫 `onEnter`：`main.js` 在那裡播放進入音效並解除暫停；這一下點擊同時也是瀏覽器要求的「使用者互動」，所以被擋住的 BGM 自動播放會在這時開始（`bgmManager` 原本就在等第一次點擊）。開場期間引擎是暫停的（`engine.setPaused(splash.active)`），底下的 HUD 與場景也被設為 `inert`，滑鼠點不到、Tab 也跳不進去。
+- 新增檔案：`src/ui/SplashScreen.js`、`styles/splash.css`、`public/splash/skyline.svg`。既有檔案只做小幅擴充：`index.html`（多一個 `<link>` 與 `#splash-screen` 區塊）、`main.js`（三處：import、建立、`setPaused`）。**要拿掉這個功能，只要移除這三處接線即可**，其他程式不認識它。
+- `SplashScreen` 只負責畫面，不認識引擎、音訊或任何遊戲模組（與 `ZoneTransition` 同樣的低耦合方式）：`new SplashScreen({ onEnter })`、`splash.active`。載入進度直接掛在 three 的 `DefaultLoadingManager`（GLTFLoader 沒指定 manager 時都走它），引擎不用傳任何東西；原本設定在 manager 上的 callback 會被保留，畫面結束時還原。
+- markup 直接寫在 `index.html`，是為了讓畫面與 CSS 動畫在 JS 還在載入、主執行緒被擋住時就已經出現。找不到 `#splash-screen` 時模組什麼都不做，不會擋住遊戲。
+- 進度條的規則：進度會平滑地追上實際載入進度，在資源全部載完並安靜 0.6 秒之前不會到 100%；至少顯示 2.8 秒讓開場動畫演完；最久等 20 秒，之後不管有沒有載完都開放進入（保底）。常數在 `SplashScreen.js` 最上方（`MIN_SHOW_MS`、`MAX_WAIT_MS`、`SETTLE_MS`、`TIP_MS`）。
+- 開發時網址加上 `?nosplash` 可以略過開場畫面（例如 `http://localhost:5173/?nosplash`）。
+- 調整：標題與注音、天燈符號、吊燈籠在 `index.html` 的 `#splash-screen` 裡；顏色與動畫在 `styles/splash.css`（`.splash` 上的 `--sp-*` 變數）；小提醒文字與載入階段文字在 `SplashScreen.js` 的 `TIPS` / `STAGES`；山城剪影是 `public/splash/skyline.svg`（自帶窗戶閃爍動畫，可直接換成別的 SVG）。
+- 系統設定「減少動態效果」時：天燈、星空、進度光澤都不動，離場改成單純淡出。窄螢幕與矮螢幕會自動減少吊燈籠與天燈數量。

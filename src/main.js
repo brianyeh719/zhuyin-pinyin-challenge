@@ -9,6 +9,7 @@ import { soundEngine } from './audio/soundEngine.js';
 import { bgmManager } from './audio/bgmManager.js';
 import { AudioControlsUI } from './ui/AudioControlsUI.js';
 import { ZoneTransition } from './ui/ZoneTransition.js';
+import { SplashScreen } from './ui/SplashScreen.js';
 
 // 將靜態 HTML 中的 data-icon 槽位替換為統一 20px currentColor SVG
 document.querySelectorAll('[data-icon]').forEach((el) => {
@@ -33,6 +34,15 @@ const interactFab = document.getElementById('interact-fab');
 const interactFabLabel = document.getElementById('interact-fab-label');
 
 let engine = null;
+
+// 開場畫面（載入畫面 + 點擊進入）：點擊進入時解除暫停。
+// onEnter 在點擊事件裡同步執行，所以這裡播的音效、以及 BGM 的自動播放解鎖都算使用者啟用。
+const splash = new SplashScreen({
+  onEnter: () => {
+    soundEngine.playPortal();
+    if (engine) engine.setPaused(false);
+  },
+});
 
 const quizUI = new QuizUI({
   onModalToggle: (isOpen) => {
@@ -128,6 +138,9 @@ engine = new GameEngine3D(container, {
     }
   },
 });
+
+// 開場畫面還在時先鎖住移動與互動，點擊進入後由 onEnter 解除
+engine.setPaused(splash.active);
 
 // 初始化 HUD 與已解鎖星號狀態
 quizUI.updateHUD();

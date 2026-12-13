@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>注音拼音挑戰｜夜市雙拼 × 九份淘金</title>
     <link rel="stylesheet" href="/styles/main.css" />
+    <link rel="stylesheet" href="/styles/splash.css" />
   </head>
   <body>
     <div id="game-container"></div>
@@ -142,6 +143,90 @@
 
     <!-- 彈窗掛載點 -->
     <div id="modal-root" class="modal-root hidden"></div>
+
+    <!-- 開場畫面（載入畫面 + 點擊進入）：由 src/ui/SplashScreen.js 接手，樣式在 styles/splash.css。
+         markup 直接寫在這裡，JS 還在載入時畫面與動畫就已經出現；整段刪掉的話遊戲會直接進入 -->
+    <div
+      id="splash-screen"
+      class="splash"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="splash-title"
+    >
+      <div class="splash__stars" aria-hidden="true"></div>
+      <div class="splash__moon" aria-hidden="true"></div>
+      <img class="splash__skyline" src="/splash/skyline.svg" alt="" aria-hidden="true" draggable="false" />
+
+      <div aria-hidden="true">
+      <span class="splash__lantern" style="--x:81%;--s:1.16;--t:28s;--d:-27s;--sw:7.7s;--r:67"><b>ㄅ</b></span>
+      <span class="splash__lantern" style="--x:73%;--s:0.91;--t:22s;--d:-14s;--sw:5.9s;--r:14"><b>ㄆ</b></span>
+      <span class="splash__lantern" style="--x:4%;--s:1.28;--t:29s;--d:-16s;--sw:7.4s;--r:36"><b>ㄇ</b></span>
+      <span class="splash__lantern" style="--x:94%;--s:0.85;--t:29s;--d:-20s;--sw:5.7s;--r:28"><b>ㄉ</b></span>
+      <span class="splash__lantern" style="--x:88%;--s:1.02;--t:30s;--d:-27s;--sw:7.6s;--r:31"><b>ㄊ</b></span>
+      <span class="splash__lantern" style="--x:11%;--s:0.77;--t:29s;--d:-26s;--sw:6.7s;--r:28"><b>ㄍ</b></span>
+      <span class="splash__lantern" style="--x:35%;--s:1.11;--t:24s;--d:-6s;--sw:7.7s;--r:23"><b>ㄎ</b></span>
+      <span class="splash__lantern" style="--x:27%;--s:0.76;--t:29s;--d:-26s;--sw:5.0s;--r:11"><b>ㄐ</b></span>
+      <span class="splash__lantern" style="--x:51%;--s:1.07;--t:28s;--d:-8s;--sw:7.5s;--r:14"><b>ㄓ</b></span>
+      <span class="splash__lantern" style="--x:43%;--s:1.05;--t:36s;--d:-35s;--sw:5.6s;--r:17"><b>ㄕ</b></span>
+      <span class="splash__lantern" style="--x:19%;--s:0.91;--t:27s;--d:-23s;--sw:5.7s;--r:76"><b>ㄚ</b></span>
+      <span class="splash__lantern" style="--x:47%;--s:0.89;--t:26s;--d:-17s;--sw:4.8s;--r:18"><b>ㄛ</b></span>
+      <span class="splash__lantern" style="--x:58%;--s:0.79;--t:36s;--d:-5s;--sw:6.8s;--r:19"><b>ㄧ</b></span>
+      <span class="splash__lantern" style="--x:66%;--s:1.04;--t:36s;--d:-14s;--sw:5.8s;--r:13"><b>ㄨ</b></span>
+      </div>
+      <div aria-hidden="true">
+      <span class="splash__hang" style="--x:4%;--len:46px;--w:40px;--t:5.2s;--d:-1.0s;--a:4deg"><i></i><b></b></span>
+      <span class="splash__hang" style="--x:13%;--len:120px;--w:54px;--t:6.4s;--d:-3.1s;--a:3.2deg"><i></i><b></b></span>
+      <span class="splash__hang" style="--x:23%;--len:70px;--w:44px;--t:5.6s;--d:-2.0s;--a:4.2deg"><i></i><b></b></span>
+      <span class="splash__hang" style="--x:69%;--len:84px;--w:46px;--t:6.0s;--d:-4.0s;--a:3.8deg"><i></i><b></b></span>
+      <span class="splash__hang" style="--x:76%;--len:38px;--w:38px;--t:5.0s;--d:-0.6s;--a:4.6deg"><i></i><b></b></span>
+      <span class="splash__hang" style="--x:95%;--len:132px;--w:56px;--t:6.8s;--d:-2.6s;--a:3deg"><i></i><b></b></span>
+      </div>
+
+      <div class="splash__content">
+        <p class="splash__eyebrow">夜市雙拼 × 九份淘金</p>
+        <h1 class="splash__title" id="splash-title" aria-label="注音拼音挑戰">
+        <span class="splash__ch" style="--i:0"><ruby><span class="splash__glyph">注</span><rt>ㄓㄨˋ</rt></ruby></span>
+        <span class="splash__ch" style="--i:1"><ruby><span class="splash__glyph">音</span><rt>ㄧㄣ</rt></ruby></span>
+        <span class="splash__ch" style="--i:2"><ruby><span class="splash__glyph">拼</span><rt>ㄆㄧㄣ</rt></ruby></span>
+        <span class="splash__ch" style="--i:3"><ruby><span class="splash__glyph">音</span><rt>ㄧㄣ</rt></ruby></span>
+        <span class="splash__ch" style="--i:4"><ruby><span class="splash__glyph">挑</span><rt>ㄊㄧㄠˇ</rt></ruby></span>
+        <span class="splash__ch" style="--i:5"><ruby><span class="splash__glyph">戰</span><rt>ㄓㄢˋ</rt></ruby></span>
+        </h1>
+        <p class="splash__tagline">用注音與拼音，走進台灣的夜晚</p>
+
+        <div class="splash__action">
+          <div class="splash__loader">
+            <div class="splash__meta">
+              <span class="splash__stage">點亮燈籠</span>
+              <span class="splash__percent">0%</span>
+            </div>
+            <div
+              class="splash__bar"
+              role="progressbar"
+              aria-label="載入進度"
+              aria-valuemin="0"
+              aria-valuemax="100"
+              aria-valuenow="0"
+            >
+              <div class="splash__fill"></div>
+            </div>
+          </div>
+          <button class="splash__enter" type="button" disabled>
+            <span>點擊進入</span>
+            <span class="ui-icon" data-icon="arrowRight"></span>
+          </button>
+        </div>
+      </div>
+
+      <div class="splash__foot">
+        <p class="splash__tip" aria-hidden="true"></p>
+        <p class="splash__sound">
+          <span class="ui-icon" data-icon="volumeOn"></span>
+          <span>建議開啟聲音，體驗更完整</span>
+        </p>
+      </div>
+      <p class="splash__sr splash__live" aria-live="polite"></p>
+    </div>
 
     <script type="module" src="/src/main.js"></script>
   </body>
