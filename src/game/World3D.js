@@ -32,6 +32,7 @@ const FLOOR_SIZE = {
 // Player3D 會把角色中心限制在 bounds 內縮 (radius 0.62 + 0.2) = 0.82 的範圍內。
 // 想讓角色停在柵欄內側約 0.55 的位置（身體剛好貼近欄杆），bounds 就要比柵欄中心線再外推 0.82 - 0.55 = 0.27。
 const FENCE_WALK_MARGIN = 0.27;
+const POT_SPIN_SPEED = 0.6; // 圍爐火鍋自轉速度（弧度／秒），約 10 秒一圈
 
 function boundsFromFence(rect, margin = FENCE_WALK_MARGIN) {
   return { minX: rect.minX - margin, maxX: rect.maxX + margin, minZ: rect.minZ - margin, maxZ: rect.maxZ + margin };
@@ -572,6 +573,7 @@ export class World3D {
     assetLoader.createInstance('/assets3d/food/pot-stew.glb', { targetHeight: 0.78 }).then(({ object }) => {
       object.position.set(0, TABLE_TOP, 0);
       g.add(object);
+      this.reunionPot = object; // 在 update() 裡讓它一直轉
     });
     [
       '/assets3d/food/fish.glb',
@@ -674,6 +676,7 @@ export class World3D {
     this.rivers.forEach((river) => river.update(dt));
 
     if (activeZone === 'reunion') {
+      if (this.reunionPot) this.reunionPot.rotation.y += dt * POT_SPIN_SPEED;
       this.reunionSteam.forEach((st) => {
         const t = (this.time * 0.35 + st.phase) % 1;
         st.sprite.position.set(Math.sin(this.time + st.phase * 6) * 0.1, 1.5 + t * 1.3, Math.cos(this.time * 0.8 + st.phase * 6) * 0.1);
