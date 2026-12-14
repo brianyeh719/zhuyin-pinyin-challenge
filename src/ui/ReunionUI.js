@@ -1,5 +1,5 @@
 import { ZHUYIN_INITIALS, ZHUYIN_MEDIALS, ZHUYIN_FINALS_WITHOUT_MEDIALS } from '../data/zhuyinData.js';
-import { RELATIVES, REUNION_ALL_CLEAR_BONUS } from '../data/reunionData.js';
+import { RELATIVES, REUNION_REACTIONS, REUNION_ALL_CLEAR_BONUS } from '../data/reunionData.js';
 import { soundEngine } from '../audio/soundEngine.js';
 import { icon } from './icons.js';
 
@@ -434,6 +434,7 @@ export class ReunionUI {
     this.solved = false;
     this.attempts = 0;
     document.getElementById('reunion-feedback').classList.add('hidden');
+    document.querySelector('.reunion-reaction-box')?.remove();
     document.getElementById('reunion-input').disabled = false;
     this._renderModeUi(); // 重畫鍵盤（解除停用）與字格
     this._syncFooter();
@@ -536,6 +537,14 @@ export class ReunionUI {
       )
       .join('');
 
+    const reactions = REUNION_REACTIONS.map(
+      (r, i) => `
+        <button type="button" class="reunion-reaction" data-reaction="${i}">
+          <span aria-hidden="true">${r.emoji}</span>
+          <small>${r.label}</small>
+        </button>`
+    ).join('');
+
     fb.className = 'feedback-banner success';
     fb.innerHTML = `
       <strong>寫對了 · ${esc(cfg.keyword)}（${esc(cfg.zhuyin)} / ${esc(cfg.pinyin)}）</strong>
@@ -550,7 +559,26 @@ export class ReunionUI {
     document.getElementById('reunion-input').disabled = true;
     this._renderSlots();
 
+    // 表情列放在右欄鍵盤下方（那裡有空位，不會把視窗撐高）
+    document.querySelector('.reunion-side').insertAdjacentHTML(
+      'beforeend',
+      `<div class="reunion-reaction-box">
+        <p class="reunion-reaction-title">回${esc(cfg.name)}一個表情</p>
+        <div class="reunion-reactions">${reactions}</div>
+      </div>`
+    );
+    document.querySelectorAll('.reunion-reaction').forEach((btn) => {
+      btn.onclick = () => this._react(cfg, REUNION_REACTIONS[Number(btn.dataset.reaction)]);
+    });
+
     this._syncFooter();
+  }
+
+  /** 回表情：關掉視窗回到圍爐，讓表情出現在該親戚頭上 */
+  _react(cfg, reaction) {
+    soundEngine.playClick();
+    this.quizUI.closeModal();
+    this.quizUI.callbacks.onTriggerStallAction?.(cfg.id, `你回：${reaction.emoji} ${reaction.label}`, false);
   }
 
   /* ---------- 聊天紀錄：話家常 ---------- */

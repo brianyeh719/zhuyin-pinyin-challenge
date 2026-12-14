@@ -2286,6 +2286,47 @@ button {
   opacity: 0.8;
 }
 
+.reunion-reaction-box {
+  margin-top: 8px;
+}
+
+.reunion-reaction-title {
+  margin: 0 0 4px;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.reunion-reactions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.reunion-reaction {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 56px;
+  padding: 4px 6px;
+  border-radius: 10px;
+  border: 1px solid var(--border-subtle, rgba(0, 0, 0, 0.12));
+  background: var(--surface-raised);
+  color: var(--text-primary);
+  font-size: 20px;
+  line-height: 1.3;
+  cursor: pointer;
+}
+
+.reunion-reaction small {
+  font-size: 11px;
+}
+
+.reunion-reaction:hover,
+.reunion-reaction:focus-visible {
+  transform: translateY(-2px);
+  border-color: currentColor;
+}
+
 .reunion-card .quiz-footer {
   padding-top: 0;
 }

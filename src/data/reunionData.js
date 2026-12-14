@@ -71,3 +71,12 @@ export const REUNION_MODEL_URLS = {
 
 /** 全部通關的額外獎勵積分 */
 export const REUNION_ALL_CLEAR_BONUS = 300;
+
+/** 答對後可以回給親戚的表情 */
+export const REUNION_REACTIONS = [
+  { emoji: '🙄', label: '翻白眼' },
+  { emoji: '😛', label: '吐舌頭' },
+  { emoji: '👍', label: '比讚' },
+  { emoji: '👎', label: '比倒讚' },
+  { emoji: '😠', label: '生氣' },
+];
