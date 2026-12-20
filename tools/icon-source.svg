@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="38%" r="75%">
+      <stop offset="0" stop-color="#F7A13F"/>
+      <stop offset="0.6" stop-color="#EE7425"/>
+      <stop offset="1" stop-color="#D75A16"/>
+    </radialGradient>
+    <linearGradient id="gold" x1="0.2" y1="0" x2="0.8" y2="1">
+      <stop offset="0" stop-color="#FFF1BE"/>
+      <stop offset="0.55" stop-color="#EBCB7A"/>
+      <stop offset="1" stop-color="#C79A3E"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="50%" cy="50%" r="50%">
+      <stop offset="0" stop-color="#FFE9B0" stop-opacity="0.55"/>
+      <stop offset="1" stop-color="#FFE9B0" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="1024" height="1024" fill="url(#bg)"/>
+  <circle cx="512" cy="500" r="400" fill="url(#glow)"/>
+  <!-- 地面陰影 -->
+  <ellipse cx="512" cy="760" rx="250" ry="38" fill="#7A2E08" opacity="0.28"/>
+  <!-- 金砂塊 -->
+  <path d="M512 232 C700 232 790 360 790 510 C790 665 668 752 512 752 C356 752 234 665 234 510 C234 360 324 232 512 232 Z"
+        fill="url(#gold)" stroke="#8A6322" stroke-width="14" stroke-linejoin="round"/>
+  <path d="M330 372 C372 308 440 280 500 276" fill="none" stroke="#FFFFFF" stroke-opacity="0.75" stroke-width="22" stroke-linecap="round"/>
+  <circle cx="574" cy="288" r="11" fill="#FFFFFF" fill-opacity="0.7"/>
+  <!-- 注音符號 -->
+  <text x="512" y="618" text-anchor="middle" font-family="'Noto Sans CJK TC','Noto Sans TC','PingFang TC','Microsoft JhengHei',sans-serif"
+        font-weight="900" font-size="380" fill="#3B2210">ㄅ</text>
+  <!-- 閃光 -->
+  <path d="M800 220 l16 48 48 16 -48 16 -16 48 -16 -48 -48 -16 48 -16 z" fill="#FFF6D6"/>
+  <path d="M238 700 l10 30 30 10 -30 10 -10 30 -10 -30 -30 -10 30 -10 z" fill="#FFF6D6" opacity="0.9"/>
+</svg>

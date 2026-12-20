@@ -91,3 +91,12 @@ npm run dev
 - 只能用**滑鼠左鍵點擊**互動（`E` 鍵與互動鈕不會觸發），點一下會做點擊動畫，並隨機說一句鼓勵或遊戲提示。
 - 預設寵物是小螃蟹；在商店的「寵物」分頁用積分購買其他寵物（原本的小狗免費保留）。擁有／裝備狀態存在 `zhuyin_pet_inventory_v1`。
 - 寵物清單與價格在 `src/data/petCatalog.js`，模型在 `public/models/pets/`，外型與動畫在 `src/game/PetModel.js`（使用模型自帶的 `idle` / `walk` / `dance`），台詞在 `src/data/petDogLines.js`。
+
+## PWA（可安裝、可離線）
+
+- `public/manifest.webmanifest`：應用程式名稱、主題色與圖示；`public/icons/`：192／512／maskable／apple-touch／favicon。
+- `public/sw.js`：Service Worker。安裝時快取程式外殼；載入完成後在背景補齊模型與音效，之後可離線遊玩。
+- `vite.config.js`：建置時產生 `dist/precache-manifest.json`（檔案清單與版本號，內容一變快取就自動更新）。
+- `src/pwa/registerSW.js`：只在正式建置（`npm run build`）註冊 Service Worker；`npm run dev` 不會註冊。
+- 重新產生圖示：修改 `tools/icon-source.svg` 後執行 `node tools/make-icons.cjs`（需要 playwright）。
+- 必須用 HTTPS（或 localhost）才能安裝；Vercel 部署預設即為 HTTPS。

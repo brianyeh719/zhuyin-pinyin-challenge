@@ -13,6 +13,9 @@ import { AudioControlsUI } from './ui/AudioControlsUI.js';
 import { ZoneTransition } from './ui/ZoneTransition.js';
 import { SplashScreen } from './ui/SplashScreen.js';
 import { MobileControls } from './ui/MobileControls.js';
+import { registerServiceWorker } from './pwa/registerSW.js';
+
+registerServiceWorker();
 
 // 將靜態 HTML 中的 data-icon 槽位替換為統一 20px currentColor SVG
 document.querySelectorAll('[data-icon]').forEach((el) => {
