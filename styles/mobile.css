@@ -341,3 +341,169 @@ html.is-touch .interact-fab:not(:disabled):active {
     height: 60px;
   }
 }
+
+/* ==========================================================================
+   小螢幕的圖鑑／護照／聊天紀錄／商店：整個面板只留「最內層」一個滾動區
+   - 外層卡片不再自己捲動（overflow: hidden），高度固定在視窗內
+   - 標題、分頁、工具列固定不動；只有放內容的那一塊（卡片格／清單）可以上下滑
+   - 練習面板（攤位、圍爐、聲調桌、實驗桌）原本就只有卡片一層捲動，不在此列
+   ========================================================================== */
+@media (max-width: 680px), (max-height: 500px) and (orientation: landscape) {
+  .modal-backdrop:has(.symbol-book-grid, .passport-grid, .shop-grid) {
+    padding: 8px calc(8px + env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom)) calc(8px + env(safe-area-inset-left));
+  }
+
+  .quiz-card:has(.symbol-book-grid, .passport-grid, .shop-grid) {
+    width: 100%;
+    max-height: calc(100dvh - 16px);
+    overflow: hidden;
+    padding: 14px 14px 12px;
+    gap: 10px;
+    border-radius: 20px;
+  }
+
+  /* 副標說明在小螢幕收掉，把高度還給內容 */
+  .quiz-card:has(.symbol-book-grid, .passport-grid, .shop-grid) .sub-focus {
+    display: none;
+  }
+
+  .quiz-card:has(.symbol-book-grid, .passport-grid, .shop-grid) .quiz-header h2 {
+    font-size: 19px;
+    line-height: 1.25;
+  }
+
+  .quiz-card:has(.symbol-book-grid, .passport-grid, .shop-grid) > * {
+    flex: none;
+  }
+
+  /* 圖鑑：捲動區 = 目前分頁（卡片格 + 口訣提示一起滑），格子本身不再各自捲動 */
+  .quiz-card > .tab-panel.active:has(.symbol-book-grid) {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .tab-panel .symbol-book-grid,
+  .tab-panel .symbol-book-grid:has(.nugget-card) {
+    max-height: none;
+    overflow: visible;
+  }
+
+  /* 護照／聊天紀錄：卡片格自己就是唯一的捲動區 */
+  .quiz-card > .passport-grid {
+    flex: 1 1 auto;
+    min-height: 0;
+    max-height: none;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  /* 商店：預覽區固定在上方（縮成左圖右文），下面的商品清單是唯一捲動區 */
+  .skin-shop .shop-layout {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+  }
+
+  .skin-shop .shop-stage {
+    flex: none;
+    display: grid;
+    grid-template-columns: 96px minmax(0, 1fr);
+    grid-template-areas:
+      'canvas info'
+      'canvas action'
+      'msg msg';
+    gap: 6px 12px;
+    align-items: center;
+    padding: 10px;
+  }
+
+  .skin-shop .shop-canvas {
+    grid-area: canvas;
+    width: 96px;
+    aspect-ratio: 4 / 5;
+  }
+
+  .skin-shop .shop-info {
+    grid-area: info;
+    align-self: end;
+    min-width: 0;
+  }
+
+  .skin-shop .shop-info-name {
+    font-size: 15px;
+  }
+
+  .skin-shop .shop-info-blurb {
+    min-height: 0;
+    font-size: 12px;
+    line-height: 1.4;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  .skin-shop .shop-action {
+    grid-area: action;
+    align-self: start;
+  }
+
+  .skin-shop .shop-msg {
+    grid-area: msg;
+    min-height: 0;
+  }
+
+  .skin-shop .shop-msg:empty {
+    display: none;
+  }
+
+  .skin-shop .shop-grid {
+    flex: 1 1 auto;
+    min-height: 0;
+    max-height: none;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+    gap: 8px;
+    align-content: start;
+  }
+}
+
+/* 手機橫放：商店改成左右並排（左預覽、右清單），各自不用再擠在同一欄 */
+@media (max-height: 500px) and (orientation: landscape) {
+  /* 高度很矮：標題、分頁、關閉鈕都再縮一圈，把高度留給內容 */
+  .quiz-card:has(.symbol-book-grid, .passport-grid, .shop-grid) {
+    padding: 10px 14px;
+    gap: 6px;
+  }
+
+  .quiz-card:has(.symbol-book-grid, .passport-grid, .shop-grid) .quiz-header h2 {
+    font-size: 16px;
+  }
+
+  .quiz-card:has(.symbol-book-grid, .passport-grid, .shop-grid) .icon-close-btn {
+    width: 34px;
+    height: 34px;
+  }
+
+  .skin-shop .shop-tab,
+  .quiz-card:has(.symbol-book-grid) .seg-tab {
+    padding-block: 6px;
+  }
+
+  .skin-shop .shop-layout {
+    flex-direction: row;
+    align-items: stretch;
+  }
+
+  .skin-shop .shop-stage {
+    width: 280px;
+    align-self: flex-start;
+  }
+}
