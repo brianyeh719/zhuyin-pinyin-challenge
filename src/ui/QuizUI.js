@@ -10,6 +10,7 @@ import { NIGHT_MARKET_STALLS, getStallQuestionConfigs } from '../data/stallsData
 import { lookupSyllable } from '../data/syllableData.js';
 import { renderGoldNugget, renderGoldNuggetDefs } from './goldNuggets.js';
 import { soundEngine } from '../audio/soundEngine.js';
+import { playCorrectWithEcho } from '../audio/answerEcho.js';
 import { bgmManager } from '../audio/bgmManager.js';
 import { icon } from './icons.js';
 
@@ -536,8 +537,8 @@ export class QuizUI {
     };
 
     if (ok.initial && ok.medial && ok.final) {
-      soundEngine.playCorrect();
-      soundEngine.speak(stall.audioText || stall.word || stall.name);
+      // 答對音效結束後，複誦這一題的詞語（audioText 可指定唸法，和題目出現時的朗讀一致）
+      playCorrectWithEcho({ text: stall.audioText || stall.word || stall.name });
       const firstClear = !this.state.clearedStalls.has(stall.id);
       this.state.clearedStalls.add(stall.id);
       this.state.streak += 1;
@@ -731,7 +732,7 @@ export class QuizUI {
           this.goldLocked = true;
           btn.classList.add('correct');
           document.querySelector('.gold-nugget-display')?.classList.add('is-found');
-          soundEngine.playCorrect();
+          playCorrectWithEcho({ symbol: target }); // 答對後再唸一次這個符號的發音
           const isNew = !this.state.unlockedGold.has(target.id);
           this.state.unlockedGold.add(target.id);
           this.state.streak += 1;

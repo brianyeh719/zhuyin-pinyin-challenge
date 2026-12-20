@@ -17,6 +17,12 @@ class SoundEngine {
     this.volume = 1; // 音效／朗讀音量 0 ~ 1（預設 1 = 與原本相同）
     this.zhVoice = null;
     this._audio = null;
+    /**
+     * 語音序號：每次開始任何一種朗讀（speak／speakSymbol／speakSyllable）就加 1。
+     * 想「延後一下再唸」的功能（例如答對後的複誦）記下排程時的序號，時間到時序號變了
+     * 就代表中間已經有新的朗讀，應該放棄，避免蓋掉新題目的語音。
+     */
+    this.voiceSeq = 0;
     this._clips = new Map(); // 符號 id -> 預先下載好的 blob URL
     this._initVoice();
   }
@@ -118,6 +124,7 @@ class SoundEngine {
    * 檔案不存在或播放失敗時，才退回瀏覽器語音合成。
    */
   speakSymbol(item, fallbackText) {
+    this.voiceSeq += 1;
     if (this.muted || !item) return;
     const text = fallbackText || item.audioText || item.zhuyin;
     if (typeof Audio === 'undefined' || !item.id) {
@@ -146,6 +153,7 @@ class SoundEngine {
    * text 是該音節＋聲調的代表字（輕聲則是輕聲字在詞尾的示範詞）；audioKey 對應預錄音檔檔名。
    */
   speakSyllable(text, audioKey) {
+    this.voiceSeq += 1;
     if (this.muted || !text) return;
     const fallback = () => this.speak(text, 0.75);
     if (!USE_SYLLABLE_AUDIO_FILES || !audioKey || typeof Audio === 'undefined') {
@@ -178,6 +186,7 @@ class SoundEngine {
    * 但單獨唸一個字時通常是對的。把有問題的字拆開，就能讓每個字的聲調保持正確。
    */
   speak(text, rate = 0.9) {
+    this.voiceSeq += 1;
     if (this.muted || !text) return;
     if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
     try {

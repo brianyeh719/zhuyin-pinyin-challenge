@@ -1,6 +1,7 @@
 import { ZHUYIN_INITIALS, ZHUYIN_MEDIALS, ZHUYIN_FINALS_WITHOUT_MEDIALS } from '../data/zhuyinData.js';
 import { RELATIVES, REUNION_REACTIONS, REUNION_ALL_CLEAR_BONUS } from '../data/reunionData.js';
 import { soundEngine } from '../audio/soundEngine.js';
+import { playCorrectWithEcho } from '../audio/answerEcho.js';
 import { icon } from './icons.js';
 
 const SAVE_KEY = 'zhuyin_reunion_save_v1';
@@ -491,7 +492,8 @@ export class ReunionUI {
 
   _onCorrect(cfg, fb) {
     this.solved = true;
-    soundEngine.playCorrect();
+    // 答對音效結束後，複誦剛剛寫對的關鍵字（再練習時也會複誦，只是不重複計分）
+    playCorrectWithEcho({ text: cfg.keyword, rate: 0.85 });
 
     // 計分與慶祝動作只在這次對話的第一次答對時發生；之後換寫法／重寫再練習不重複加分
     let bonusNote = '';
