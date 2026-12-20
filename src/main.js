@@ -12,6 +12,7 @@ import { bgmManager } from './audio/bgmManager.js';
 import { AudioControlsUI } from './ui/AudioControlsUI.js';
 import { ZoneTransition } from './ui/ZoneTransition.js';
 import { SplashScreen } from './ui/SplashScreen.js';
+import { MobileControls } from './ui/MobileControls.js';
 
 // 將靜態 HTML 中的 data-icon 槽位替換為統一 20px currentColor SVG
 document.querySelectorAll('[data-icon]').forEach((el) => {
@@ -26,6 +27,7 @@ new AudioControlsUI(
 );
 
 const container = document.getElementById('game-container');
+
 const btnZoneLearning = document.getElementById('btn-zone-learning');
 const btnZoneNightmarket = document.getElementById('btn-zone-nightmarket');
 const btnZoneReunion = document.getElementById('btn-zone-reunion');
@@ -36,6 +38,14 @@ const interactFab = document.getElementById('interact-fab');
 const interactFabLabel = document.getElementById('interact-fab-label');
 
 let engine = null;
+
+// 行動裝置：搖桿移動、畫面滑動轉視角（取代方向鍵與視角按鈕）（引擎還沒建立前的輸入會被忽略）
+new MobileControls({
+  onMove: (x, z) => engine && engine.setVirtualInput(x, z),
+  onCamera: (dYaw, dPitch, dDist) => {
+    if (engine && !engine.isPaused && !engine.isTransitioning) engine.adjustCamera(dYaw, dPitch, dDist);
+  },
+});
 
 // 開場畫面（載入畫面 + 點擊進入）：點擊進入時解除暫停。
 // onEnter 在點擊事件裡同步執行，所以這裡播的音效、以及 BGM 的自動播放解鎖都算使用者啟用。

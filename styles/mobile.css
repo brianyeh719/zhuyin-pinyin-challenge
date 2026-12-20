@@ -1,0 +1,343 @@
+/* ==========================================================================
+   手機／平板版面（RWD）與虛擬搖桿
+   - 載入順序在 main.css 之後，只覆蓋 HUD（頂部導覽、底部控制列），不改 DOM 結構與 JS 綁定。
+   - 桌機寬度（> 900px 且非矮螢幕橫向）完全不受影響。
+   - 版面規則看螢幕尺寸；搖桿相關規則看 html.is-touch（由 src/ui/MobileControls.js 依 pointer: coarse 加上）。
+   ========================================================================== */
+
+/* ---------- 搖桿本體（只有觸控模式才會被建立） ---------- */
+.joystick {
+  --stick-size: 132px;
+  --knob-size: 56px;
+  position: fixed;
+  z-index: 20;
+  left: calc(18px + env(safe-area-inset-left));
+  bottom: calc(18px + env(safe-area-inset-bottom));
+  width: var(--stick-size);
+  height: var(--stick-size);
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.joystick[hidden] {
+  display: none !important;
+}
+
+.joystick__ring {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background:
+    /* 十字準線 */
+    linear-gradient(oklch(0.32 0.05 50 / 0.1), oklch(0.32 0.05 50 / 0.1)) center / 1px 46% no-repeat,
+    linear-gradient(oklch(0.32 0.05 50 / 0.1), oklch(0.32 0.05 50 / 0.1)) center / 46% 1px no-repeat,
+    var(--surface-glass);
+  box-shadow: var(--ring-elevated);
+  backdrop-filter: blur(18px) saturate(1.25);
+  transition: scale 150ms var(--ease-out);
+}
+
+.joystick__knob {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: var(--knob-size);
+  height: var(--knob-size);
+  margin: calc(var(--knob-size) / -2) 0 0 calc(var(--knob-size) / -2);
+  border-radius: 50%;
+  background: var(--accent-solid);
+  box-shadow:
+    0 3px 0 oklch(0.54 0.16 42),
+    0 10px 22px -4px oklch(0.5 0.15 45 / 0.45);
+  pointer-events: none;
+  will-change: transform;
+}
+
+.joystick.is-active .joystick__ring {
+  scale: 1.04;
+}
+
+.joystick.is-active .joystick__knob {
+  background: var(--accent-hover);
+}
+
+/* ---------- 觸控模式：用搖桿取代方向鍵與鍵盤提示 ---------- */
+html.is-touch .dpad,
+html.is-touch .controls-hint {
+  display: none;
+}
+
+html.is-touch .hud-bottom {
+  justify-content: flex-end;
+  left: calc(16px + env(safe-area-inset-left));
+  right: calc(16px + env(safe-area-inset-right));
+  bottom: calc(18px + env(safe-area-inset-bottom));
+}
+
+/* 視角改用畫面手勢（單指滑動轉視角、雙指縮放），不再需要視角按鈕列 */
+html.is-touch .camera-bar {
+  display: none;
+}
+
+html.is-touch #game-container,
+html.is-touch #game-container canvas {
+  touch-action: none;
+}
+
+/* 互動鈕：右下角圓形圖示鈕，文字只留給螢幕閱讀器 */
+html.is-touch .interact-fab {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 68px;
+  height: 68px;
+  padding: 0;
+  justify-content: center;
+  border-radius: 50%;
+}
+
+html.is-touch .interact-fab > span:not(.ui-icon) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+html.is-touch .interact-fab .ui-icon svg {
+  width: 30px;
+  height: 30px;
+}
+
+html.is-touch .interact-fab:not(:disabled):active {
+  scale: 0.94;
+}
+
+/* ---------- 平板與較寬的觸控裝置（含手機橫放）：視角列收成單排圖示 ---------- */
+@media (max-width: 1024px) {
+  .cam-title {
+    display: none;
+  }
+
+  .camera-bar {
+    gap: 3px;
+  }
+
+  .cam-icon-btn,
+  .cam-text-btn {
+    height: 36px;
+  }
+
+  .cam-icon-btn {
+    width: 36px;
+  }
+
+  html.is-touch .joystick {
+    --stick-size: 148px;
+    --knob-size: 62px;
+  }
+}
+
+/* ---------- 頂部導覽列：平板以下收合（按鈕只留圖示，數量改成角標） ---------- */
+@media (max-width: 900px), (max-height: 500px) and (orientation: landscape) {
+  .hud-top {
+    top: calc(10px + env(safe-area-inset-top));
+    left: calc(12px + env(safe-area-inset-left));
+    right: calc(12px + env(safe-area-inset-right));
+    gap: 8px;
+  }
+
+  .seg-btn .ui-icon {
+    display: none;
+  }
+
+  .seg-btn {
+    padding-inline: 14px;
+    gap: 0;
+  }
+
+  .hud-group {
+    flex-wrap: nowrap;
+    gap: 6px;
+  }
+
+  .hud-metrics {
+    height: 38px;
+    padding-inline: 12px;
+    gap: 8px;
+    border-radius: 13px;
+  }
+
+  /* 文字標籤收掉，只留圖示；完整名稱仍由 title 提供 */
+  .hud-action-btn {
+    position: relative;
+    width: 38px;
+    height: 38px;
+    padding: 0;
+    justify-content: center;
+    border-radius: 13px;
+  }
+
+  .hud-action-btn > span:not(.ui-icon) {
+    display: none;
+  }
+
+  .hud-action-btn .tabular-count {
+    position: absolute;
+    top: -6px;
+    right: -6px;
+    padding: 1px 6px;
+    border-radius: 999px;
+    background: var(--accent-solid);
+    color: var(--accent-fg);
+    font-size: 10px;
+    line-height: 1.35;
+    box-shadow: 0 1px 4px oklch(0.4 0.1 45 / 0.35);
+    pointer-events: none;
+  }
+
+  .hud-icon-btn {
+    width: 38px;
+    height: 38px;
+    border-radius: 13px;
+  }
+
+  .audio-controls {
+    gap: 6px;
+  }
+}
+
+/* ---------- 手機直放 ---------- */
+@media (max-width: 640px) {
+  .hud-top {
+    top: calc(8px + env(safe-area-inset-top));
+    left: calc(10px + env(safe-area-inset-left));
+    right: calc(10px + env(safe-area-inset-right));
+    gap: 10px; /* 留出角標突出的高度，避免壓到第一排 */
+  }
+
+  /* 第一排：三個區域分頁平均撐滿 */
+  .hud-top > .hud-group:first-child,
+  .segmented-control {
+    width: 100%;
+  }
+
+  .segmented-control {
+    padding: 3px;
+    border-radius: 13px;
+  }
+
+  .seg-btn {
+    flex: 1 1 0;
+    min-width: 0;
+    justify-content: center;
+    height: 34px;
+    padding-inline: 4px;
+    font-size: 13px;
+    border-radius: 10px;
+  }
+
+  /* 第二排：積分／連勝 + 圖示按鈕 一排排完 */
+  .hud-top > .hud-group:last-child {
+    width: 100%;
+    justify-content: space-between;
+    gap: 5px;
+  }
+
+  .hud-metrics {
+    height: 36px;
+    padding-inline: 10px;
+    gap: 7px;
+    border-radius: 12px;
+    min-width: 0;
+  }
+
+  .metric-label {
+    font-size: 11px;
+  }
+
+  .metric-value {
+    font-size: 13.5px;
+  }
+
+  .hud-action-btn,
+  .hud-icon-btn {
+    width: 36px;
+    height: 36px;
+    border-radius: 12px;
+    flex: none;
+  }
+
+  .audio-controls {
+    gap: 5px;
+  }
+
+  .controls-hint {
+    display: none;
+  }
+
+  html.is-touch .joystick {
+    --stick-size: 124px;
+    --knob-size: 52px;
+  }
+}
+
+/* 小尺寸手機：頂部按鈕再縮一點，避免一排塞不下 */
+@media (max-width: 360px) {
+  .hud-action-btn,
+  .hud-icon-btn {
+    width: 34px;
+    height: 34px;
+  }
+
+  .hud-metrics {
+    padding-inline: 8px;
+    gap: 5px;
+  }
+}
+
+/* ---------- 手機橫放（高度很矮）：頂部一排、搖桿與視角列縮小 ---------- */
+@media (max-height: 500px) and (orientation: landscape) {
+  .hud-top {
+    flex-wrap: nowrap;
+    top: calc(8px + env(safe-area-inset-top));
+  }
+
+  .seg-btn {
+    height: 32px;
+    padding-inline: 12px;
+  }
+
+  .hud-metrics {
+    height: 36px;
+  }
+
+  .hud-action-btn,
+  .hud-icon-btn {
+    width: 36px;
+    height: 36px;
+  }
+
+  .controls-hint {
+    display: none;
+  }
+
+  html.is-touch .joystick {
+    --stick-size: 116px;
+    --knob-size: 50px;
+    bottom: calc(14px + env(safe-area-inset-bottom));
+  }
+
+  html.is-touch .hud-bottom {
+    bottom: calc(14px + env(safe-area-inset-bottom));
+  }
+
+  html.is-touch .interact-fab {
+    width: 60px;
+    height: 60px;
+  }
+}
