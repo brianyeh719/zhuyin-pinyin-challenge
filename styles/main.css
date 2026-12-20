@@ -81,6 +81,104 @@ body {
   user-select: none;
 }
 
+/* ================= 線上競賽（獨立於一般測驗彈窗） ================= */
+.online-root.hidden,
+.online-status.hidden {
+  display: none;
+}
+
+.online-root {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+}
+
+.online-backdrop {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: oklch(0.18 0.04 275 / .46);
+  backdrop-filter: blur(8px);
+}
+
+.online-card {
+  position: relative;
+  width: min(560px, 100%);
+  max-height: min(720px, calc(100dvh - 40px));
+  overflow: auto;
+  padding: clamp(22px, 4vw, 34px);
+  border: 1px solid oklch(1 0 0 / .62);
+  border-radius: 24px;
+  background: var(--surface-panel);
+  box-shadow: var(--ring-elevated), 0 28px 70px oklch(.15 .04 275 / .3);
+}
+
+.online-kicker {
+  margin-bottom: 7px;
+  color: var(--accent-text);
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: .08em;
+}
+
+.online-card h2 { font-size: clamp(23px, 5vw, 30px); color: var(--text-primary); }
+.online-help, .online-note, .online-phase { margin-top: 10px; color: var(--text-secondary); font-size: 14px; line-height: 1.65; }
+.online-note { font-size: 12.5px; color: var(--text-muted); }
+.online-close { position: absolute; top: 13px; right: 15px; border: 0; background: transparent; color: var(--text-muted); font-size: 30px; line-height: 1; cursor: pointer; }
+
+.online-field {
+  display: grid;
+  gap: 6px;
+  margin-top: 20px;
+  color: var(--text-secondary);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.online-field input, .online-field select, .online-entry-actions input {
+  min-width: 0;
+  height: 42px;
+  padding: 0 12px;
+  border: 1px solid oklch(.4 .05 50 / .2);
+  border-radius: 11px;
+  outline: none;
+  background: var(--surface-raised);
+  color: var(--text-primary);
+  font: inherit;
+}
+.online-field input:focus, .online-field select:focus, .online-entry-actions input:focus { box-shadow: var(--ring-accent); }
+
+.online-entry-actions { display: grid; grid-template-columns: auto 28px minmax(120px, 1fr) auto; align-items: center; gap: 9px; margin-top: 16px; }
+.online-entry-actions > span { color: var(--text-muted); text-align: center; }
+.online-entry-actions .primary-btn, .online-entry-actions .secondary-pill { height: 42px; white-space: nowrap; }
+.online-message { min-height: 1.4em; margin-top: 12px; color: var(--status-error); font-size: 13px; font-weight: 700; }
+
+.room-code { display: inline-block; margin-left: 5px; color: var(--accent-text); font-family: ui-monospace, monospace; letter-spacing: .04em; }
+.online-room-actions { display: flex; align-items: center; gap: 12px; margin-top: 13px; color: var(--text-muted); font-size: 13px; }
+.online-room-actions .secondary-pill { height: 34px; }
+.online-player-list, .online-ranking { display: grid; gap: 8px; margin: 18px 0; list-style: none; }
+.online-player-list li { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 10px; padding: 11px 12px; border-radius: 12px; background: var(--surface-well); color: var(--text-primary); font-size: 14px; }
+.online-player-list b { color: var(--status-success); font-size: 12px; }.online-player-list em { color: var(--accent-text); font-style: normal; font-weight: 800; }
+.duration-field { width: 220px; }.online-lobby-card > .primary-btn { margin-top: 14px; }.online-leave { display: block; margin: 18px auto 0; border: 0; background: transparent; color: var(--text-muted); text-decoration: underline; cursor: pointer; font: inherit; font-size: 13px; }
+.online-ranking li { display: grid; grid-template-columns: 30px minmax(0, 1fr) auto auto; align-items: center; gap: 10px; padding: 13px; border-radius: 14px; background: var(--surface-well); }.online-ranking strong { color: var(--accent-text); font-size: 20px; }.online-ranking b { font-size: 14px; }.online-ranking em { color: var(--status-success); font-size: 13px; font-style: normal; font-weight: 800; }.online-ranking .rank-1 { background: oklch(.93 .08 86); }
+
+.online-status {
+  position: fixed;
+  z-index: 19;
+  top: 68px;
+  right: 16px;
+  width: min(220px, calc(100vw - 32px));
+  overflow: hidden;
+  border-radius: 14px;
+  background: oklch(.985 .015 82 / .9);
+  box-shadow: var(--ring-elevated);
+  backdrop-filter: blur(18px);
+  pointer-events: none;
+}
+.online-hud-head, .online-hud-player { display: flex; justify-content: space-between; gap: 8px; padding: 7px 11px; font-size: 12px; }.online-hud-head { background: var(--accent-solid); color: var(--accent-fg); font-weight: 800; }.online-hud-player { color: var(--text-secondary); }.online-hud-player.is-me { background: var(--accent-soft); color: var(--text-primary); font-weight: 800; }.online-hud-player strong { color: var(--accent-text); }
+
 button {
   font-family: inherit;
   -webkit-tap-highlight-color: transparent;

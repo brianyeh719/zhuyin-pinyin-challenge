@@ -193,6 +193,18 @@ export class Player3D {
     return { x: this.group.position.x, z: this.group.position.z };
   }
 
+  /**
+   * 顯示遠端玩家時使用：位置由網路層插值，這裡只沿用既有骨架／程式角色的走路動畫。
+   * 保持在 Player3D 內，可讓所有角色造型的動畫邏輯仍只有一份。
+   */
+  updateRemoteAnimation(dt, moving) {
+    if (this.mixer) this.mixer.update(dt);
+    this.isMoving = moving;
+    if (moving) this._playAction('walk', 0.15);
+    else this._playAction('idle', 0.2);
+    if (this.proc) this.proc.animate(dt, moving, false);
+  }
+
   setMoveTarget(x, z) {
     this.targetPos = { x, z };
   }

@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { Player3D } from './Player3D.js';
 import { PetDog3D } from './PetDog3D.js';
+import { RemoteAvatar3D } from './RemoteAvatar3D.js';
 import { World3D } from './World3D.js';
 import { Skybox3D } from './Skybox3D.js';
 import { soundEngine } from '../audio/soundEngine.js';
@@ -33,6 +34,7 @@ export class GameEngine3D {
     this.isTransitioning = false; // 區域切換過場進行中：不接受移動、互動與重複切換
     this.zoomFactor = 1; // 過場時鏡頭距離的倍率（<1 推近、>1 拉遠），平常為 1
     this._zoomTween = null;
+    this.remoteAvatars = new Map();
 
     this.cameraDistance = 16.5;
     this.camYaw = 0; // 水平旋轉角 (radians)
@@ -219,6 +221,28 @@ export class GameEngine3D {
     this.petDog.setPet(petId);
   }
 
+  /** 將網路層提供的玩家快照轉成場景中的遠端角色（不參與本地碰撞）。 */
+  setRemotePlayers(players, localId) {
+    const activeIds = new Set();
+    (players || []).forEach((state) => {
+      if (!state?.id || state.id === localId) return;
+      activeIds.add(state.id);
+      let avatar = this.remoteAvatars.get(state.id);
+      if (!avatar) {
+        avatar = new RemoteAvatar3D(state.id, state);
+        avatar.addTo(this.scene);
+        this.remoteAvatars.set(state.id, avatar);
+      }
+      avatar.apply(state);
+    });
+    this.remoteAvatars.forEach((avatar, id) => {
+      if (!activeIds.has(id)) {
+        avatar.removeFrom(this.scene);
+        this.remoteAvatars.delete(id);
+      }
+    });
+  }
+
   _updatePointer(e) {
     const rect = this.renderer.domElement.getBoundingClientRect();
     this.pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
@@ -331,6 +355,10 @@ export class GameEngine3D {
   async travelToZone(zoneId, afterSwitch) {
     if (zoneId !== 'learning' && zoneId !== 'nightmarket' && zoneId !== 'reunion') return;
     if (this.isTransitioning) return;
+    if (this.callbacks.canTravelToZone && !this.callbacks.canTravelToZone(zoneId, this.activeZone)) {
+      this.callbacks.onZoneLocked?.();
+      return;
+    }
 
     const t = this.callbacks.transition;
     if (!t) {
@@ -514,6 +542,16 @@ export class GameEngine3D {
     const pos = this.player.getPosition();
     this.petDog.update(dt, pos, colliders, bounds);
     this.playerLight.position.set(pos.x, 3.4, pos.z);
+    this.remoteAvatars.forEach((avatar) => avatar.update(dt, this.activeZone, bounds));
+    this.callbacks.onPlayerState?.({
+      zone: this.activeZone,
+      x: pos.x,
+      z: pos.z,
+      yaw: this.player.group.rotation.y,
+      moving: this.player.isMoving,
+      skin: this.player.currentSkinId,
+      pet: this.petDog.petId,
+    });
 
     // 地面尋路標記更新
     if (this.player.targetPos) {

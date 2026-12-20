@@ -13,6 +13,8 @@ import { AudioControlsUI } from './ui/AudioControlsUI.js';
 import { ZoneTransition } from './ui/ZoneTransition.js';
 import { SplashScreen } from './ui/SplashScreen.js';
 import { MobileControls } from './ui/MobileControls.js';
+import { OnlineLobbyUI } from './ui/OnlineLobbyUI.js';
+import { MultiplayerSession } from './network/MultiplayerSession.js';
 import { registerServiceWorker } from './pwa/registerSW.js';
 
 registerServiceWorker();
@@ -39,8 +41,10 @@ const btnGoldBook = document.getElementById('btn-gold-book');
 const btnSkin = document.getElementById('btn-skin');
 const interactFab = document.getElementById('interact-fab');
 const interactFabLabel = document.getElementById('interact-fab-label');
+const btnOnline = document.getElementById('btn-online');
 
 let engine = null;
+const multiplayer = new MultiplayerSession();
 
 // 行動裝置：搖桿移動、畫面滑動轉視角（取代方向鍵與視角按鈕）（引擎還沒建立前的輸入會被忽略）
 new MobileControls({
@@ -86,6 +90,8 @@ const quizUI = new QuizUI({
       engine.player.triggerCelebrate();
     }
   },
+  // 線上練習不寫入永久積分；比賽中答對才送到房主做即時排行。
+  onCompetitionCorrect: (baseScore) => multiplayer.reportCorrect(baseScore, engine?.activeZone || 'learning'),
   onGotoStall: (stallId) => {
     if (!engine) return;
     // 切到夜市（有過場）之後，再把玩家擺到攤位前面
@@ -100,6 +106,37 @@ const quizUI = new QuizUI({
     if (engine.activeZone !== 'nightmarket') engine.travelToZone('nightmarket', placeAtStall);
     else placeAtStall();
   },
+});
+
+const onlineUI = new OnlineLobbyUI({
+  session: multiplayer,
+  onModalToggle: (isOpen) => {
+    if (engine) {
+      engine.setPaused(isOpen);
+      engine.setRenderMode(isOpen ? 'background' : 'full');
+    }
+  },
+});
+
+// 網路層只提供資料；主程式在這裡把它接上 3D 與既有積分系統。
+multiplayer.addEventListener('change', (event) => {
+  const state = event.detail;
+  if (state.phase === 'offline') quizUI.setCompetition(null);
+  else {
+    quizUI.setCompetition({ phase: state.phase });
+    quizUI.setCompetitionPhase(state.phase);
+  }
+  if (engine) {
+    engine.setRemotePlayers(state.players, multiplayer.localId);
+    // 從單人模式加入房間時，也一律回到九份學堂開始過河流程。
+    if ((state.phase === 'practice' || state.phase === 'ready') && engine.activeZone !== 'learning' && !engine.isTransitioning) {
+      engine.travelToZone('learning');
+    }
+  }
+});
+multiplayer.addEventListener('finished', (event) => {
+  const own = event.detail.ranking.find((player) => player.id === multiplayer.localId);
+  if (own) quizUI.applyGameReward(own.reward);
 });
 
 // 過年圍爐：親戚答題視窗（進度自己存，與夜市護照分開）
@@ -142,6 +179,13 @@ async function startGame() {
         btn.setAttribute('aria-selected', String(zoneId === id));
       });
     },
+    canTravelToZone: (zoneId) => !multiplayer.connected || multiplayer.canTravel || zoneId === 'learning',
+    onZoneLocked: () => {
+      // 避免在移動中多開一層彈窗，提示放在既有線上面板可再次查看。
+      soundEngine.playWrong();
+      if (multiplayer.connected) onlineUI.open();
+    },
+    onPlayerState: (state) => multiplayer.publishLocalState(state),
     // 引擎每一幀都會呼叫：文字有變才寫入 DOM，避免按鈕不斷重新排版
     onProximityChange: (nearestStall, nearPortal) => {
       let label = null;
@@ -187,11 +231,13 @@ async function startGame() {
   };
 
   btnZoneNightmarket.onclick = () => {
+    if (multiplayer.connected && !multiplayer.canTravel) return onlineUI.open();
     soundEngine.playPortal();
     engine.travelToZone('nightmarket');
   };
 
   btnZoneReunion.onclick = () => {
+    if (multiplayer.connected && !multiplayer.canTravel) return onlineUI.open();
     soundEngine.playPortal();
     engine.travelToZone('reunion');
   };
@@ -248,6 +294,11 @@ async function startGame() {
   btnSkin.onclick = () => {
     soundEngine.playClick();
     skinShop.open();
+  };
+
+  btnOnline.onclick = () => {
+    soundEngine.playClick();
+    onlineUI.open();
   };
 
   // 視角控制列
