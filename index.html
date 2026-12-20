@@ -76,11 +76,6 @@
           <span id="hud-skin-label">小男孩</span>
         </button>
 
-        <button class="hud-action-btn" id="btn-online" title="建立或加入線上房間">
-          <span class="ui-icon" aria-hidden="true">⌁</span>
-          <span class="online-label">連線</span>
-        </button>
-
         <!-- 音量控制：按鈕與音量滑桿由 src/ui/AudioControlsUI.js 接手 -->
         <div class="audio-controls" id="audio-controls">
           <div class="audio-ctl" data-channel="bgm">
@@ -96,9 +91,6 @@
         </div>
       </div>
     </header>
-
-    <!-- 線上競賽即時榜：僅在加入房間時顯示，詳細房間控制放在獨立 overlay。 -->
-    <aside id="online-status" class="online-status hidden" aria-live="polite"></aside>
 
     <!-- 底部控制列 -->
     <footer class="hud-bottom">
@@ -162,7 +154,6 @@
 
     <!-- 彈窗掛載點 -->
     <div id="modal-root" class="modal-root hidden"></div>
-    <div id="online-root" class="online-root hidden"></div>
 
     <!-- 開場畫面（載入畫面 + 點擊進入）：由 src/ui/SplashScreen.js 接手，樣式在 styles/splash.css。
          markup 直接寫在這裡，JS 還在載入時畫面與動畫就已經出現；整段刪掉的話遊戲會直接進入 -->

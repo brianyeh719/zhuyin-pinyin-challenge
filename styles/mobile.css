@@ -276,12 +276,6 @@ html.is-touch .interact-fab:not(:disabled):active {
     gap: 5px;
   }
 
-  .online-status {
-    top: 96px;
-    right: calc(10px + env(safe-area-inset-right));
-    width: min(180px, calc(100vw - 20px));
-  }
-
   .controls-hint {
     display: none;
   }
@@ -304,17 +298,6 @@ html.is-touch .interact-fab:not(:disabled):active {
     padding-inline: 8px;
     gap: 5px;
   }
-
-  .audio-controls { display: none; }
-}
-
-@media (max-width: 520px) {
-  .online-backdrop { padding: 10px; align-items: end; }
-  .online-card { max-height: calc(100dvh - 20px); border-radius: 20px; padding: 22px 18px; }
-  .online-entry-actions { grid-template-columns: 1fr auto; }
-  .online-entry-actions > span { display: none; }
-  .online-entry-actions input { grid-column: 1; }.online-entry-actions .secondary-pill { grid-column: 2; grid-row: 2; }
-  .online-ranking li { grid-template-columns: 26px minmax(0, 1fr) auto; }.online-ranking em { grid-column: 2 / -1; }
 }
 
 /* ---------- 手機橫放（高度很矮）：頂部一排、搖桿與視角列縮小 ---------- */

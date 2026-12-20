@@ -134,11 +134,6 @@ export class QuizUI {
    */
   awardScore(amount, countStreak = true) {
     if (!Number.isFinite(amount) || amount <= 0) return;
-    if (this.competition) {
-      // 線上練習與競賽分數不直接寫進永久積分；結算名次後才會發放獎勵。
-      if (this.competition.phase === 'running') this.callbacks.onCompetitionCorrect?.(amount);
-      return;
-    }
     this.state.score += amount;
     if (countStreak) this.state.streak += 1;
     this._saveProgress();
@@ -146,25 +141,8 @@ export class QuizUI {
 
   /** 外部玩法答錯：連勝歸零（已經是 0 就不重複存檔） */
   breakStreak() {
-    if (this.competition) return;
     if (this.state.streak === 0) return;
     this.state.streak = 0;
-    this._saveProgress();
-  }
-
-  /** 外部線上房間切換競賽攔截；未傳值即回到一般單人積分流程。 */
-  setCompetition(competition = null) {
-    this.competition = competition;
-  }
-
-  setCompetitionPhase(phase) {
-    if (this.competition) this.competition.phase = phase;
-  }
-
-  /** 最終名次獎勵必須進既有錢包，刻意略過線上競賽攔截。 */
-  applyGameReward(amount) {
-    if (!Number.isFinite(amount) || amount <= 0) return;
-    this.state.score += amount;
     this._saveProgress();
   }
 
@@ -563,8 +541,8 @@ export class QuizUI {
       playCorrectWithEcho({ text: stall.audioText || stall.word || stall.name });
       const firstClear = !this.state.clearedStalls.has(stall.id);
       this.state.clearedStalls.add(stall.id);
-      const gained = firstClear ? 100 + (this.state.streak + 1) * 10 : 25;
-      this.awardScore(gained);
+      this.state.streak += 1;
+      this.state.score += firstClear ? 100 + this.state.streak * 10 : 25;
       this._saveProgress();
 
       // 依序出題：答對後，這個攤位的下一次出題換成下一題（最後一題之後回到第 1 題）
@@ -611,7 +589,8 @@ export class QuizUI {
       }
     } else {
       soundEngine.playWrong();
-      this.breakStreak();
+      this.state.streak = 0;
+      this._saveProgress();
 
       const hintParts = [];
       if (!ok.initial) hintParts.push('聲母');
@@ -756,7 +735,8 @@ export class QuizUI {
           playCorrectWithEcho({ symbol: target }); // 答對後再唸一次這個符號的發音
           const isNew = !this.state.unlockedGold.has(target.id);
           this.state.unlockedGold.add(target.id);
-          this.awardScore(isNew ? 40 : 15);
+          this.state.streak += 1;
+          this.state.score += isNew ? 40 : 15;
           this._saveProgress();
 
           if (this.callbacks.onTriggerStallAction) {
@@ -772,7 +752,8 @@ export class QuizUI {
         } else {
           btn.classList.add('wrong');
           soundEngine.playWrong();
-          this.breakStreak();
+          this.state.streak = 0;
+          this._saveProgress();
           fb.className = 'feedback-banner error';
           fb.textContent = '這塊金砂不太對，點擊上方「聽發音」再試一次。';
         }
