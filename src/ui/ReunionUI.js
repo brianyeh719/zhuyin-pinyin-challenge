@@ -500,21 +500,27 @@ export class ReunionUI {
     let practiceNote = '';
     if (!this.scoredThisOpen) {
       this.scoredThisOpen = true;
-      const firstClear = !this.cleared.has(cfg.id);
-      this.cleared.add(cfg.id);
-      const streakAfter = this.quizUI.state.streak + 1;
-      const gained = firstClear ? 100 + streakAfter * 10 : 25;
-      this.quizUI.awardScore(gained);
+      // 線上比賽模式：計分交給比賽（倍率最高的場景），不動單機的通關進度與積分
+      const race = this.quizUI.recordCorrect('reunion');
+      if (race) {
+        bonusNote = this.quizUI._raceNote(race);
+      } else {
+        const firstClear = !this.cleared.has(cfg.id);
+        this.cleared.add(cfg.id);
+        const streakAfter = this.quizUI.state.streak + 1;
+        const gained = firstClear ? 100 + streakAfter * 10 : 25;
+        this.quizUI.awardScore(gained);
 
-      // 全部通關：只給一次額外獎勵
-      if (this.cleared.size === RELATIVES.length && !this.bonusGiven) {
-        this.bonusGiven = true;
-        this.quizUI.awardScore(REUNION_ALL_CLEAR_BONUS, false);
-        bonusNote = `<p class="action-toast">全家人都回應到了！團圓大獎 +${REUNION_ALL_CLEAR_BONUS} 積分</p>`;
+        // 全部通關：只給一次額外獎勵
+        if (this.cleared.size === RELATIVES.length && !this.bonusGiven) {
+          this.bonusGiven = true;
+          this.quizUI.awardScore(REUNION_ALL_CLEAR_BONUS, false);
+          bonusNote = `<p class="action-toast">全家人都回應到了！團圓大獎 +${REUNION_ALL_CLEAR_BONUS} 積分</p>`;
+        }
+        this._save();
+        const counter = document.querySelector('.reunion-title .tabular-count');
+        if (counter) counter.textContent = `${this.cleared.size}/${RELATIVES.length} 位已回話`;
       }
-      this._save();
-      const counter = document.querySelector('.reunion-title .tabular-count');
-      if (counter) counter.textContent = `${this.cleared.size}/${RELATIVES.length} 位已回話`;
 
       if (this.quizUI.callbacks.onTriggerStallAction) {
         this.quizUI.callbacks.onTriggerStallAction(cfg.id, `答對了！「${cfg.keyword}」`, true);

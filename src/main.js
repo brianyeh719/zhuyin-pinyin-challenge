@@ -13,6 +13,13 @@ import { AudioControlsUI } from './ui/AudioControlsUI.js';
 import { ZoneTransition } from './ui/ZoneTransition.js';
 import { SplashScreen } from './ui/SplashScreen.js';
 import { MobileControls } from './ui/MobileControls.js';
+import { OnlineLobbyUI } from './ui/OnlineLobbyUI.js';
+import { OnlineHUD } from './ui/OnlineHUD.js';
+import { RoomSession } from './network/RoomSession.js';
+import { RewardLedger } from './network/rewardLedger.js';
+import { createTrysteroTransport } from './network/transports/trysteroTransport.js';
+import { createBroadcastTransport } from './network/transports/broadcastTransport.js';
+import { readRoomFromUrl } from './network/roomCode.js';
 import { registerServiceWorker } from './pwa/registerSW.js';
 
 registerServiceWorker();
@@ -42,6 +49,13 @@ const interactFabLabel = document.getElementById('interact-fab-label');
 
 let engine = null;
 
+// 線上對戰：房間規則與傳輸層。網址加 ?transport=local 可在同一個瀏覽器的多個分頁測試（不需網路）
+const onlineTransport = new URLSearchParams(location.search).get('transport') === 'local' ? createBroadcastTransport() : createTrysteroTransport();
+const session = new RoomSession({ transport: onlineTransport });
+const rewardLedger = new RewardLedger();
+const btnOnline = document.getElementById('btn-online');
+const onlineCountEl = document.getElementById('hud-online-count');
+
 // 行動裝置：搖桿移動、畫面滑動轉視角（取代方向鍵與視角按鈕）（引擎還沒建立前的輸入會被忽略）
 new MobileControls({
   onMove: (x, z) => engine && engine.setVirtualInput(x, z),
@@ -61,6 +75,9 @@ const splash = new SplashScreen({
     }
   },
 });
+
+const onlineHUD = new OnlineHUD({ session });
+onlineHUD.trackHeader(document.querySelector('.hud-top'));
 
 const quizUI = new QuizUI({
   onModalToggle: (isOpen) => {
@@ -102,6 +119,15 @@ const quizUI = new QuizUI({
   },
 });
 
+// 比賽中／練習中的答對與答錯交給房間計分，不寫入單機存檔
+session.on('change', (snap) => {
+  const on = snap.phase !== 'offline' && snap.phase !== 'joining';
+  quizUI.setCompetition(on ? { onCorrect: (zone) => session.recordCorrect(zone), onWrong: () => session.recordWrong() } : null);
+  onlineCountEl.classList.toggle('hidden', !on);
+  onlineCountEl.textContent = `${snap.players.length}/${snap.maxPlayers}`;
+  btnOnline.classList.toggle('is-live', on);
+});
+
 // 過年圍爐：親戚答題視窗（進度自己存，與夜市護照分開）
 const reunionUI = new ReunionUI({
   quizUI,
@@ -141,6 +167,23 @@ async function startGame() {
         btn.classList.toggle('active', zoneId === id);
         btn.setAttribute('aria-selected', String(zoneId === id));
       });
+    },
+    // 線上對戰：練習期間與倒數時不能自己切換場景；比賽開始後才放行
+    canTravelToZone: (zoneId, fromZone) => !session.active || (session.canTravel && zoneId !== fromZone),
+    onTravelBlocked: (zoneId) => {
+      if (!session.active || zoneId === engine.activeZone) return;
+      soundEngine.playWrong();
+      onlineHUD.toast(session.phase === 'lobby' ? '要等所有人過河、房主開賽後才能切換場景' : '比賽還沒開始，先在這裡準備！');
+    },
+    // 每一幀把自己的位置交給房間（內部會節流），並偵測是否已過河
+    onPlayerState: (state) => {
+      if (!session.active) return;
+      session.updateLocal(state);
+      if (session.phase === 'lobby' && !session.me?.crossed && engine.hasCrossedRiver()) {
+        soundEngine.playCorrect();
+        session.setCrossed(true);
+        onlineHUD.toast('過河成功！等其他玩家過河，再由房主開賽');
+      }
     },
     // 引擎每一幀都會呼叫：文字有變才寫入 DOM，避免按鈕不斷重新排版
     onProximityChange: (nearestStall, nearPortal) => {
@@ -218,6 +261,7 @@ async function startGame() {
 
   function applySkin(skin) {
     if (!skin) return;
+    session.setProfile({ skin: skin.id });
     if (skinLabelEl) skinLabelEl.textContent = skin.name;
     engine.setCharacterSkin(skin.id);
   }
@@ -228,7 +272,10 @@ async function startGame() {
     storageKey: 'zhuyin_pet_inventory_v1',
     defaultId: DEFAULT_PET_ID,
   });
-  const applyPet = (pet) => engine.setPet(pet.id);
+  const applyPet = (pet) => {
+    engine.setPet(pet.id);
+    session.setProfile({ pet: pet.id });
+  };
 
   const skinShop = new SkinShopUI({
     quizUI,
@@ -244,6 +291,76 @@ async function startGame() {
   // 還原上次裝備的皮膚（預設角色不需重新載入）
   if (skinInventory.equipped !== 'boy') applySkin(getSkin(skinInventory.equipped));
   else if (skinLabelEl) skinLabelEl.textContent = getSkin('boy').name;
+
+  // 線上對戰：把房間資料接到 3D 場景與畫面
+  const remoteStates = new Map();
+  engine.setRemoteStateSource(() => {
+    remoteStates.clear();
+    session.players.forEach((p, id) => {
+      if (id !== session.selfId && !p.left) remoteStates.set(id, p);
+    });
+    return remoteStates;
+  });
+  const syncRoster = (snap) => {
+    engine.setRemoteRoster(
+      snap.players.filter((p) => !p.isSelf && !p.left).map((p) => ({ id: p.id, name: p.name, skin: p.skin, pet: p.pet, isHost: p.isHost }))
+    );
+  };
+  session.on('change', syncRoster);
+  session.on('celebrate', ({ id }) => engine.remotePlayers.celebrate(id));
+  // 回到九份學堂南岸重新開始（加入房間、再來一局）
+  const toStart = () => engine.travelToZone('learning', null, { force: true });
+
+  const lobby = new OnlineLobbyUI({
+    quizUI,
+    session,
+    getProfile: () => ({ skin: skinInventory.equipped, pet: petInventory.equipped }),
+    onEntered: (code) => {
+      quizUI.closeModal();
+      toStart();
+      history.replaceState(null, '', location.pathname);
+      onlineHUD.toast(`已進入房間 ${code}：先走過溪上的橋到北岸`, 5000);
+    },
+  });
+  onlineHUD.onOpenResults = () => lobby.open();
+  btnOnline.onclick = () => {
+    soundEngine.playClick();
+    lobby.open();
+  };
+
+  session.on('countdown', () => quizUI.closeModal()); // 倒數時收起視窗，大家一起看 3、2、1
+  session.on('raceEnd', () => quizUI.closeModal()); // 時間到，進行中的題目直接結束
+  session.on('rematch', () => {
+    toStart();
+    onlineHUD.toast('新的一局！先過河，等房主開賽');
+  });
+  session.on('results', ({ matchId, mine }) => {
+    let granted = null;
+    if (mine?.reward && rewardLedger.claim(matchId)) {
+      quizUI.awardScore(mine.reward, false); // 直接進原本的積分錢包，可買角色與寵物
+      granted = { reward: mine.reward, balance: quizUI.state.score };
+    }
+    lobby.openResults(granted);
+  });
+  session.on('closed', ({ reason }) => {
+    syncRoster({ players: [] });
+    if (reason === 'kicked') onlineHUD.toast('你被房主請出房間了', 4500);
+  });
+  session.on('notice', (n) => {
+    if (n.kind === 'peer-left') onlineHUD.toast(`${n.name} 離開了房間`);
+    else if (n.kind === 'you-are-host') onlineHUD.toast('原房主離開了，現在由你擔任房主', 4500);
+    else if (n.kind === 'new-host') onlineHUD.toast(`${n.name} 成為新的房主`);
+  });
+
+  // 從邀請連結（?room=）進來：開啟加入畫面並填好房號，等開場畫面結束後再顯示
+  const invited = readRoomFromUrl();
+  if (invited) {
+    const wait = setInterval(() => {
+      if (splash.active) return;
+      clearInterval(wait);
+      lobby.open({ prefillCode: invited });
+    }, 400);
+  }
 
   btnSkin.onclick = () => {
     soundEngine.playClick();

@@ -17,6 +17,8 @@
     <link rel="stylesheet" href="/styles/splash.css" />
     <!-- 手機／平板版面與搖桿：只在窄螢幕或觸控裝置生效，桌機版面不受影響 -->
     <link rel="stylesheet" href="/styles/mobile.css" />
+    <!-- 線上對戰（房間、排行榜、倒數）：樣式獨立一個檔，內含自己的 RWD -->
+    <link rel="stylesheet" href="/styles/online.css" />
   </head>
   <body>
     <div id="game-container"></div>
@@ -69,6 +71,12 @@
           <span class="ui-icon" data-icon="chat"></span>
           <span>話家常</span>
           <strong class="tabular-count" id="hud-reunion-count">0/14</strong>
+        </button>
+
+        <button class="hud-action-btn" id="btn-online" title="線上對戰：用房號和朋友一起比賽（最多 5 人）">
+          <span class="ui-icon" data-icon="users"></span>
+          <span>線上</span>
+          <strong class="tabular-count hidden" id="hud-online-count">0/5</strong>
         </button>
 
         <button class="hud-action-btn" id="btn-skin" title="商店：用積分購買角色與寵物">
@@ -154,6 +162,10 @@
 
     <!-- 彈窗掛載點 -->
     <div id="modal-root" class="modal-root hidden"></div>
+
+    <!-- 線上對戰的即時資訊（狀態列、排行榜、提示）與開賽倒數：由 src/ui/OnlineHUD.js 接手；單機時不顯示 -->
+    <div id="online-hud" class="online-hud" aria-live="off"></div>
+    <div id="online-countdown" class="online-countdown" aria-hidden="true"></div>
 
     <!-- 開場畫面（載入畫面 + 點擊進入）：由 src/ui/SplashScreen.js 接手，樣式在 styles/splash.css。
          markup 直接寫在這裡，JS 還在載入時畫面與動畫就已經出現；整段刪掉的話遊戲會直接進入 -->

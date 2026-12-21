@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { Player3D } from './Player3D.js';
 import { PetDog3D } from './PetDog3D.js';
+import { RemotePlayers3D } from './RemotePlayers3D.js';
 import { World3D } from './World3D.js';
 import { Skybox3D } from './Skybox3D.js';
 import { soundEngine } from '../audio/soundEngine.js';
@@ -113,6 +114,9 @@ export class GameEngine3D {
     this.scene.add(this.player.group);
     this.petDog = new PetDog3D(); // 跟隨玩家的寵物，只能用滑鼠點擊互動
     this.scene.add(this.petDog.group);
+    // 線上模式的其他玩家（沒有連線時是空的，完全不影響單機）；states 由 setRemoteStateSource 提供
+    this.remotePlayers = new RemotePlayers3D(this.scene);
+    this.remoteStateSource = null;
 
     this.clock = new THREE.Clock();
   }
@@ -217,6 +221,29 @@ export class GameEngine3D {
 
   setPet(petId) {
     this.petDog.setPet(petId);
+  }
+
+  /** 線上模式：更新場景中「其他玩家」的名單（造型、寵物、名稱），roster 不含自己 */
+  setRemoteRoster(roster) {
+    this.remotePlayers.sync(roster);
+  }
+
+  /** 線上模式：每一幀取得其他玩家的位置，fn() 回傳 Map(id → { zone, x, z, yaw, moving }) */
+  setRemoteStateSource(fn) {
+    this.remoteStateSource = fn;
+  }
+
+  /** 目前玩家的位置與動作（網路層同步用） */
+  getPlayerState() {
+    const pos = this.player.getPosition();
+    return { zone: this.activeZone, x: pos.x, z: pos.z, yaw: this.player.group.rotation.y, moving: this.player.isMoving };
+  }
+
+  /** 是否已經走過九份山溪（只有學習區有溪） */
+  hasCrossedRiver() {
+    if (this.activeZone !== 'learning') return false;
+    const pos = this.player.getPosition();
+    return this.world.hasCrossedRiver(pos.x, pos.z);
   }
 
   _updatePointer(e) {
@@ -328,9 +355,14 @@ export class GameEngine3D {
    * 流程：光圈收合＋鏡頭推進 → setZone → afterSwitch（需要在新區域擺放玩家時用）→ 名稱卡 → 光圈展開＋鏡頭拉回。
    * 沒有傳入 callbacks.transition 時退回立即切換。過場中重複呼叫會被忽略。
    */
-  async travelToZone(zoneId, afterSwitch) {
+  async travelToZone(zoneId, afterSwitch, { force = false } = {}) {
     if (zoneId !== 'learning' && zoneId !== 'nightmarket' && zoneId !== 'reunion') return;
     if (this.isTransitioning) return;
+    // 線上模式等情況可以暫時禁止切換場景（force 用於程式自己要求的移動，例如加入房間時回到九份學堂）
+    if (!force && this.callbacks.canTravelToZone && !this.callbacks.canTravelToZone(zoneId, this.activeZone)) {
+      this.callbacks.onTravelBlocked?.(zoneId);
+      return;
+    }
 
     const t = this.callbacks.transition;
     if (!t) {
@@ -514,6 +546,18 @@ export class GameEngine3D {
     const pos = this.player.getPosition();
     this.petDog.update(dt, pos, colliders, bounds);
     this.playerLight.position.set(pos.x, 3.4, pos.z);
+    if (this.remotePlayers.size > 0 && this.remoteStateSource) {
+      this.remotePlayers.update(dt, this.activeZone, this.remoteStateSource(), colliders, bounds);
+    }
+    if (this.callbacks.onPlayerState) {
+      this.callbacks.onPlayerState({
+        zone: this.activeZone,
+        x: pos.x,
+        z: pos.z,
+        yaw: this.player.group.rotation.y,
+        moving: this.player.isMoving,
+      });
+    }
 
     // 地面尋路標記更新
     if (this.player.targetPos) {

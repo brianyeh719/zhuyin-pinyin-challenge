@@ -30,6 +30,8 @@ export class QuizUI {
     this.modalRoot = document.getElementById('modal-root');
 
     this.state = this._loadProgress();
+    // 線上比賽模式：不為 null 時，答對／答錯交給它處理（積分、連勝、通關進度都不寫入單機存檔）
+    this.competition = null;
 
     this.currentStall = null;
     this.selectedInitial = null;
@@ -120,6 +122,35 @@ export class QuizUI {
   }
 
   /**
+   * 線上比賽模式的接口（單機時 competition 是 null，下面三個方法都等於什麼都沒做）。
+   * handler 需提供 onCorrect(zoneId) 與 onWrong()；onCorrect 回傳 { gain, practice?, locked?, combo? }。
+   */
+  setCompetition(handler) {
+    this.competition = handler || null;
+  }
+
+  /** 答對：比賽模式回傳 handler 的結果（呼叫端就不要再改單機存檔）；單機回傳 null */
+  recordCorrect(zoneId) {
+    return this.competition ? this.competition.onCorrect(zoneId) || { gain: 0 } : null;
+  }
+
+  /** 答錯：比賽模式交給 handler 重置連對，並回傳 true（呼叫端略過單機的連勝歸零） */
+  recordWrong() {
+    if (!this.competition) return false;
+    this.competition.onWrong?.();
+    return true;
+  }
+
+  /** 比賽結果的一小段說明文字，插在答對回饋裡 */
+  _raceNote(race) {
+    if (!race) return '';
+    if (race.practice) return '<p class="race-note is-practice">練習中，這題不計分</p>';
+    if (race.locked) return '<p class="race-note is-practice">時間到，這題不計分</p>';
+    const combo = race.combo > 1 ? `・連對 ${race.combo} 題` : '';
+    return `<p class="race-note">比賽得分 <strong>+${race.gain}</strong>${combo}</p>`;
+  }
+
+  /**
    * 花費積分（角色商店等用途）。積分足夠才扣款並存檔，回傳是否成功。
    */
   spendScore(amount) {
@@ -141,6 +172,7 @@ export class QuizUI {
 
   /** 外部玩法答錯：連勝歸零（已經是 0 就不重複存檔） */
   breakStreak() {
+    if (this.recordWrong()) return; // 比賽模式：只重置比賽連對
     if (this.state.streak === 0) return;
     this.state.streak = 0;
     this._saveProgress();
@@ -539,11 +571,14 @@ export class QuizUI {
     if (ok.initial && ok.medial && ok.final) {
       // 答對音效結束後，複誦這一題的詞語（audioText 可指定唸法，和題目出現時的朗讀一致）
       playCorrectWithEcho({ text: stall.audioText || stall.word || stall.name });
-      const firstClear = !this.state.clearedStalls.has(stall.id);
-      this.state.clearedStalls.add(stall.id);
-      this.state.streak += 1;
-      this.state.score += firstClear ? 100 + this.state.streak * 10 : 25;
-      this._saveProgress();
+      const race = this.recordCorrect('nightmarket');
+      if (!race) {
+        const firstClear = !this.state.clearedStalls.has(stall.id);
+        this.state.clearedStalls.add(stall.id);
+        this.state.streak += 1;
+        this.state.score += firstClear ? 100 + this.state.streak * 10 : 25;
+        this._saveProgress();
+      }
 
       // 依序出題：答對後，這個攤位的下一次出題換成下一題（最後一題之後回到第 1 題）
       this._stallQuestionIdx[stall.id] = (stall.questionIndex + 1) % stall.questionTotal;
@@ -557,6 +592,7 @@ export class QuizUI {
         <strong>拼對了 · ${stall.targetChar}（${stall.targetZhuyin} / ${stall.targetPinyin}）</strong>
         <p>${stall.focusTip}</p>
         <p class="action-toast">${stall.actionVerb}</p>
+        ${this._raceNote(race)}
       `;
 
       const submitBtn = document.getElementById('btn-submit-stall');
@@ -589,8 +625,10 @@ export class QuizUI {
       }
     } else {
       soundEngine.playWrong();
-      this.state.streak = 0;
-      this._saveProgress();
+      if (!this.recordWrong()) {
+        this.state.streak = 0;
+        this._saveProgress();
+      }
 
       const hintParts = [];
       if (!ok.initial) hintParts.push('聲母');
@@ -733,11 +771,14 @@ export class QuizUI {
           btn.classList.add('correct');
           document.querySelector('.gold-nugget-display')?.classList.add('is-found');
           playCorrectWithEcho({ symbol: target }); // 答對後再唸一次這個符號的發音
-          const isNew = !this.state.unlockedGold.has(target.id);
-          this.state.unlockedGold.add(target.id);
-          this.state.streak += 1;
-          this.state.score += isNew ? 40 : 15;
-          this._saveProgress();
+          const race = this.recordCorrect('learning');
+          if (!race) {
+            const isNew = !this.state.unlockedGold.has(target.id);
+            this.state.unlockedGold.add(target.id);
+            this.state.streak += 1;
+            this.state.score += isNew ? 40 : 15;
+            this._saveProgress();
+          }
 
           if (this.callbacks.onTriggerStallAction) {
             this.callbacks.onTriggerStallAction('gold_pan', `收錄 ${target.zhuyin}`, true);
@@ -748,12 +789,15 @@ export class QuizUI {
             <strong>淘金成功 · ${target.zhuyin} = ${target.pinyin}</strong>
             <p>例詞：${target.example}</p>
             ${target.specialTip ? `<div class="special-tip-box">${target.specialTip}</div>` : ''}
+            ${this._raceNote(race)}
           `;
         } else {
           btn.classList.add('wrong');
           soundEngine.playWrong();
-          this.state.streak = 0;
-          this._saveProgress();
+          if (!this.recordWrong()) {
+            this.state.streak = 0;
+            this._saveProgress();
+          }
           fb.className = 'feedback-banner error';
           fb.textContent = '這塊金砂不太對，點擊上方「聽發音」再試一次。';
         }

@@ -193,6 +193,23 @@ export class Player3D {
     return { x: this.group.position.x, z: this.group.position.z };
   }
 
+  /**
+   * 顯示其他連線玩家時使用：位置由網路層決定，這裡只沿用既有的骨架／程式角色走路動畫，
+   * 讓所有角色造型的動畫邏輯仍然只有一份（update() 是「本機玩家」專用，會處理輸入與碰撞）。
+   */
+  updateRemote(dt, moving) {
+    if (this.mixer) this.mixer.update(dt);
+    if (this.emoteTimer > 0) this.emoteTimer -= dt;
+    this.isMoving = moving;
+    if (moving) {
+      this.emoteTimer = 0;
+      this._playAction('walk', 0.15);
+    } else if (this.emoteTimer <= 0) {
+      this._playAction('idle', 0.2);
+    }
+    if (this.proc) this.proc.animate(dt, moving, this.emoteTimer > 0);
+  }
+
   setMoveTarget(x, z) {
     this.targetPos = { x, z };
   }

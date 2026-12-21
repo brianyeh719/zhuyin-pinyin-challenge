@@ -658,6 +658,16 @@ export class World3D {
     return this.spawnByZone[zoneId];
   }
 
+  /**
+   * 玩家是否已經走過九份山溪、站在北岸（出生點在南岸，只有橋能過）。
+   * 線上模式用它判斷「過河」；多留 0.6 的距離，確保是真的下橋站上岸，而不是站在橋上。
+   */
+  hasCrossedRiver(x, z) {
+    const river = this.rivers[0];
+    if (!river) return false;
+    return z < river.edgesAt(x).north - 0.6;
+  }
+
   getPortals(zoneId) {
     return this.portals[zoneId] || [];
   }
