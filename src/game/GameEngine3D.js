@@ -36,6 +36,9 @@ export class GameEngine3D {
     this._zoomTween = null;
 
     this.cameraDistance = 16.5;
+    this.aspectDistFactor = 1; // 直向螢幕時拉遠鏡頭的倍率（由 _applyAspect 設定）
+    this._size = null;
+    this._resizeRaf = 0;
     this.camYaw = 0; // 水平旋轉角 (radians)
     this.camPitch = 0.54; // 俯仰角 (0.24 ~ 1.25 radians)
     // 各區域的預設視角（沒列出的區域用預設值）；圍爐場景人多，鏡頭拉遠、俯角加大才看得到整圈親戚
@@ -48,6 +51,7 @@ export class GameEngine3D {
 
     this._initScene();
     this._bindEvents();
+    this._resize(true); // 依實際畫面比例設定鏡頭（直向／橫向）
     this.setZone('learning'); // 先從「學習區：九份淘金與注音學堂」開始導引，也可一鍵切換「夜市練習區」！
   }
 
@@ -122,13 +126,18 @@ export class GameEngine3D {
   }
 
   _bindEvents() {
-    window.addEventListener('resize', () => {
-      if (!this.container) return;
-      const w = this.container.clientWidth || window.innerWidth;
-      const h = this.container.clientHeight || window.innerHeight;
-      this.camera.aspect = w / h;
-      this.camera.updateProjectionMatrix();
-      this.renderer.setSize(w, h);
+    // 視窗尺寸變化（含手機旋轉）：事件觸發當下版面可能還沒更新，所以改用 ResizeObserver 取得「版面完成後」的尺寸，
+    // 再加上 orientationchange／visualViewport 的延遲重量，確保轉直向再轉回橫向後畫布與比例一定正確
+    const kick = () => this._scheduleResize();
+    if ('ResizeObserver' in window) new ResizeObserver(kick).observe(this.container);
+    window.addEventListener('resize', kick);
+    window.addEventListener('pageshow', kick);
+    window.visualViewport?.addEventListener('resize', kick);
+    const onRotate = () => [0, 120, 350, 800].forEach((ms) => setTimeout(kick, ms));
+    window.addEventListener('orientationchange', onRotate);
+    screen.orientation?.addEventListener?.('change', onRotate);
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) kick();
     });
 
     window.addEventListener('keydown', (e) => {
@@ -200,6 +209,58 @@ export class GameEngine3D {
       },
       { passive: false }
     );
+  }
+
+  /** 量測容器實際大小；量不到（0）就退回視窗大小 */
+  _measure() {
+    const r = this.container.getBoundingClientRect();
+    let w = Math.round(r.width);
+    let h = Math.round(r.height);
+    if (!(w > 0 && h > 0)) {
+      w = window.innerWidth;
+      h = window.innerHeight;
+    }
+    return { w, h };
+  }
+
+  _scheduleResize() {
+    if (this._resizeRaf) return;
+    this._resizeRaf = requestAnimationFrame(() => {
+      this._resizeRaf = 0;
+      this._resize();
+    });
+  }
+
+  _resize(force = false) {
+    const { w, h } = this._measure();
+    if (!(w > 0 && h > 0)) return;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const prev = this._size;
+    if (!force && prev && prev.w === w && prev.h === h && prev.dpr === dpr) return;
+    this._size = { w, h, dpr };
+    this.renderer.setPixelRatio(dpr);
+    this.renderer.setSize(w, h, false); // 不寫死 canvas 的 px 樣式，由 CSS（100%）決定顯示大小
+    this._applyAspect(w, h);
+  }
+
+  /**
+   * 依畫面比例調整鏡頭：
+   * - 直向（比例 < 1）水平視野很窄，加大視角並把鏡頭拉遠，才看得到角色周圍；
+   * - 角色略低於畫面中央（保留前方視野），用投影偏移達成，不改變轉動中心。
+   */
+  _applyAspect(w, h) {
+    const aspect = w / h;
+    const narrow = Math.max(0, Math.min(1, 1.15 - aspect)); // 比例越窄越接近 1
+    this.aspectDistFactor = 1 + narrow * 0.75;
+    this.camera.aspect = aspect;
+    this.camera.fov = 42 + narrow * 12;
+    this.camera.setViewOffset(w, h, 0, -Math.round(h * 0.06), w, h);
+    this.camera.updateProjectionMatrix();
+    // 立刻貼到正確位置，避免轉向後鏡頭還在慢慢追而看不到角色
+    if (this.player) {
+      const pos = this.player.getPosition();
+      this._snapCameraTo(pos.x, pos.z);
+    }
   }
 
   adjustCamera(dYaw = 0, dPitch = 0, dDist = 0) {
@@ -424,11 +485,12 @@ export class GameEngine3D {
   }
 
   _computeCameraTarget(px, pz) {
-    const lookX = px * 0.9 - Math.sin(this.camYaw) * 1.6;
+    // 轉動中心就是玩家本人（旋轉視角時角色固定在畫面同一個位置，不會繞圈或漂移）
+    const lookX = px;
     const lookY = 1.15;
-    const lookZ = pz - Math.cos(this.camYaw) * 1.6;
+    const lookZ = pz;
 
-    const dist = this.cameraDistance * this.zoomFactor;
+    const dist = this.cameraDistance * this.zoomFactor * this.aspectDistFactor;
     const horiz = Math.cos(this.camPitch) * dist;
     const vert = Math.sin(this.camPitch) * dist;
 
@@ -601,6 +663,9 @@ export class GameEngine3D {
     // 平滑軌道攝影機跟隨（支援拖曳與按鈕調整角度）
     const target = this._computeCameraTarget(pos.x, pos.z);
     const lerp = Math.min(1, dt * 8);
+    if (![this.camera.position.x, this.camera.position.y, this.camera.position.z].every(Number.isFinite)) {
+      this._snapCameraTo(pos.x, pos.z); // 保險：座標壞掉時直接重設，不讓畫面永遠空白
+    }
     this.camera.position.x += (target.camX - this.camera.position.x) * lerp;
     this.camera.position.y += (target.camY - this.camera.position.y) * lerp;
     this.camera.position.z += (target.camZ - this.camera.position.z) * lerp;
